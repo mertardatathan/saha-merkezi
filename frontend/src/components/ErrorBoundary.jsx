@@ -36,16 +36,22 @@ export default class ErrorBoundary extends React.Component {
               textAlign: 'center',
             }}
           >
-            <h2 style={{ margin: '0 0 8px', fontSize: '1.2rem' }}>Beklenmeyen Bir Hata Oluştu</h2>
+            <h2 style={{ margin: '0 0 8px', fontSize: '1.2rem' }}>
+              {document.documentElement.lang === 'en'
+                ? 'An Unexpected Error Occurred'
+                : 'Beklenmeyen Bir Hata Oluştu'}
+            </h2>
             <p style={{ margin: '0 0 18px', fontSize: '0.92rem', color: 'var(--text-secondary, #57606a)' }}>
-              Arayüz geçici bir sorunla karşılaştı. Sayfayı yenileyerek kaldığınız yerden devam edebilirsiniz.
+              {document.documentElement.lang === 'en'
+                ? 'The interface ran into a temporary issue. Reload the page to pick up where you left off.'
+                : 'Arayüz geçici bir sorunla karşılaştı. Sayfayı yenileyerek kaldığınız yerden devam edebilirsiniz.'}
             </p>
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => window.location.reload()}
             >
-              Sayfayı Yenile
+              {document.documentElement.lang === 'en' ? 'Reload Page' : 'Sayfayı Yenile'}
             </button>
           </div>
         </div>

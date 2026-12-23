@@ -17,6 +17,7 @@ import {
   XIcon,
 } from './Icons';
 import { Badge, EmptyState, KpiCard, SectionCard } from './ui/Primitives';
+import { useI18n } from '../i18n/I18nContext';
 
 const AMENITY_FLAGS = [
   { key: 'hasParking', label: 'Ücretsiz Otopark' },
@@ -66,18 +67,18 @@ function getDefaultDateString(offsetDays) {
   return d.toISOString().slice(0, 10);
 }
 
-function getResStatusBadge(status) {
-  if (status === 'Confirmed') return <Badge variant="brand">Onaylı</Badge>;
-  if (status === 'Completed') return <Badge variant="info">Tamamlandı</Badge>;
-  if (status === 'Cancelled') return <Badge variant="neutral">İptal</Badge>;
-  return <Badge variant="warning">Beklemede</Badge>;
+function getResStatusBadge(status, isEn) {
+  if (status === 'Confirmed') return <Badge variant="brand">{isEn ? 'Confirmed' : 'Onaylı'}</Badge>;
+  if (status === 'Completed') return <Badge variant="info">{isEn ? 'Completed' : 'Tamamlandı'}</Badge>;
+  if (status === 'Cancelled') return <Badge variant="neutral">{isEn ? 'Cancelled' : 'İptal'}</Badge>;
+  return <Badge variant="warning">{isEn ? 'Pending' : 'Beklemede'}</Badge>;
 }
 
-function getTourStatusBadge(status) {
-  if (status === 'Ongoing') return <Badge variant="brand">Devam Ediyor</Badge>;
-  if (status === 'Completed') return <Badge variant="info">Tamamlandı</Badge>;
-  if (status === 'Cancelled') return <Badge variant="danger">İptal Edildi</Badge>;
-  return <Badge variant="warning">Kayıtlar Açık</Badge>;
+function getTourStatusBadge(status, isEn) {
+  if (status === 'Ongoing') return <Badge variant="brand">{isEn ? 'Ongoing' : 'Devam Ediyor'}</Badge>;
+  if (status === 'Completed') return <Badge variant="info">{isEn ? 'Completed' : 'Tamamlandı'}</Badge>;
+  if (status === 'Cancelled') return <Badge variant="danger">{isEn ? 'Cancelled' : 'İptal Edildi'}</Badge>;
+  return <Badge variant="warning">{isEn ? 'Registration Open' : 'Kayıtlar Açık'}</Badge>;
 }
 
 function buildClientDraftPairings(teams, formatType, defaultPitchId, startDate) {
@@ -164,6 +165,24 @@ export default function OwnerDashboardTab({
   notify,
   onDataChanged,
 }) {
+  const { isEn, t } = useI18n();
+  const amenityFlags = [
+    { key: 'hasParking', label: t('Ücretsiz Otopark', 'Free Parking') },
+    { key: 'hasShowers', label: t('Sıcak Duş & Soyunma', 'Hot Showers & Lockers') },
+    { key: 'hasCafeteria', label: t('Kafeterya & Teras', 'Cafe & Lounge') },
+    { key: 'hasLighting', label: t('LED Projektör', 'LED Floodlights') },
+    { key: 'hasCameraSystem', label: t('HD Maç Kamerası', 'HD Match Camera') },
+    { key: 'hasEquipmentRental', label: t('Yelek & Top', 'Bibs & Match Ball') },
+    { key: 'hasShoeRental', label: t('Krampon Kiralama', 'Boot Rental') },
+    { key: 'hasWifi', label: t('Ücretsiz Wi-Fi', 'Free Wi-Fi') },
+    { key: 'hasTribune', label: t('Seyirci Tribünü', 'Spectator Stands') },
+  ];
+  const tourStatusLabels = {
+    Registration_Open: t('Kayıtlar Açık', 'Registration Open'),
+    Ongoing: t('Devam Ediyor', 'Ongoing'),
+    Completed: t('Tamamlandı', 'Completed'),
+    Cancelled: t('İptal Edildi', 'Cancelled'),
+  };
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedFacilityId, setSelectedFacilityId] = useState(null);
@@ -664,11 +683,14 @@ export default function OwnerDashboardTab({
   if (loading && !data) {
     return (
       <SectionCard
-        title="Halı Saha Tesisi Yönetimi"
-        subtitle="Tesis bilgileriniz, rezervasyon takviminiz ve turnuva verileriniz yükleniyor..."
+        title={t('Halı Saha Tesisi Yönetimi', 'Turf Facility Management')}
+        subtitle={t(
+          'Tesis bilgileriniz, rezervasyon takviminiz ve turnuva verileriniz yükleniyor...',
+          'Loading your facility details, reservation calendar, and tournaments...'
+        )}
         icon={<BuildingIcon size={18} />}
       >
-        <div className="empty-state">Veriler hazırlanıyor...</div>
+        <div className="empty-state">{t('Veriler hazırlanıyor...', 'Preparing data...')}</div>
       </SectionCard>
     );
   }
@@ -676,14 +698,20 @@ export default function OwnerDashboardTab({
   if (facilities.length === 0) {
     return (
       <SectionCard
-        title="Tesis Yönetimi"
-        subtitle="Halı saha sahibi hesabınıza atanmış tesisler burada listelenir."
+        title={t('Tesis Yönetimi', 'Facility Management')}
+        subtitle={t(
+          'Halı saha sahibi hesabınıza atanmış tesisler burada listelenir.',
+          'Facilities assigned to your owner account appear here.'
+        )}
         icon={<BuildingIcon size={18} />}
       >
         <EmptyState
           icon={<BuildingIcon size={24} />}
-          title="Hesabınıza atanmış bir halı saha tesisi bulunamadı"
-          description="Tesisinizin sahibi olarak atanması için sistem yöneticisi ile iletişime geçebilirsiniz."
+          title={t('Hesabınıza atanmış bir halı saha tesisi bulunamadı', 'No facilities assigned to your account')}
+          description={t(
+            'Tesisinizin sahibi olarak atanması için sistem yöneticisi ile iletişime geçebilirsiniz.',
+            'Please contact a system administrator to assign your venue.'
+          )}
         />
       </SectionCard>
     );
@@ -722,8 +750,11 @@ export default function OwnerDashboardTab({
     <div>
       {facilities.length > 1 && (
         <SectionCard
-          title="Yönetilen Halı Saha Tesisleri"
-          subtitle="İşlem yapmak istediğiniz halı saha tesisini seçin."
+          title={t('Yönetilen Halı Saha Tesisleri', 'Managed Turf Facilities')}
+          subtitle={t(
+            'İşlem yapmak istediğiniz halı saha tesisini seçin.',
+            'Select the turf facility you want to manage.'
+          )}
           icon={<BuildingIcon size={18} />}
         >
           <div className="my-matches-tabs">
@@ -745,30 +776,30 @@ export default function OwnerDashboardTab({
 
       <div className="kpi-grid">
         <KpiCard
-          label="Aktif Sahalar"
+          label={t('Aktif Sahalar', 'Active Pitches')}
           value={`${activeFacilityPitches.length} / ${facilityPitches.length}`}
           meta={facForm?.facilityName || ''}
           icon={<PitchIcon size={20} />}
           tone="brand"
         />
         <KpiCard
-          label="Gelecek Rezervasyon"
+          label={t('Gelecek Rezervasyon', 'Upcoming Bookings')}
           value={activeUpcomingCount}
-          meta="Onaylı yaklaşan maçlar"
+          meta={t('Onaylı yaklaşan maçlar', 'Confirmed upcoming matches')}
           icon={<CalendarIcon size={20} />}
           tone="info"
         />
         <KpiCard
-          label="Toplam Rezervasyon Cirosu"
-          value={`${totalRevenue.toLocaleString('tr-TR')} ₺`}
-          meta="İptaller hariç tüm maçlar"
+          label={t('Toplam Rezervasyon Cirosu', 'Total Booking Revenue')}
+          value={`${totalRevenue.toLocaleString(isEn ? 'en-US' : 'tr-TR')} ₺`}
+          meta={t('İptaller hariç tüm maçlar', 'All non-cancelled bookings')}
           icon={<WalletIcon size={20} />}
           tone="warning"
         />
         <KpiCard
-          label="Tesis Turnuvaları"
+          label={t('Tesis Turnuvaları', 'Venue Tournaments')}
           value={facilityTournaments.length}
-          meta="Kurulan ve süren turnuvalar"
+          meta={t('Kurulan ve süren turnuvalar', 'Created & active tournaments')}
           icon={<TrophyIcon size={20} />}
           tone="purple"
         />
@@ -777,8 +808,11 @@ export default function OwnerDashboardTab({
       {/* SECTION A: RESERVATIONS (owner-reservations) */}
       {activeSection === 'owner-reservations' && (
         <SectionCard
-          title={`${facForm?.facilityName || 'Tesis'} — Rezervasyon Takvimi`}
-          subtitle="Tesisinize gelen tüm rezervasyonları, ödeme tutarlarını ve organizatör iletişim bilgilerini yönetin."
+          title={`${facForm?.facilityName || t('Tesis', 'Facility')} — ${t('Rezervasyon Takvimi', 'Reservation Calendar')}`}
+          subtitle={t(
+            'Tesisinize gelen tüm rezervasyonları, ödeme tutarlarını ve organizatör iletişim bilgilerini yönetin.',
+            'Manage incoming reservations, payment totals, and match organizer contact details.'
+          )}
           icon={<CalendarIcon size={18} />}
           actions={
             <div className="my-matches-tabs">
@@ -787,21 +821,21 @@ export default function OwnerDashboardTab({
                 className={`btn btn-sm ${resFilter === 'active' ? 'btn-primary' : 'btn-outline'}`}
                 onClick={() => setResFilter('active')}
               >
-                Aktif ({activeUpcomingCount})
+                {t('Aktif', 'Active')} ({activeUpcomingCount})
               </button>
               <button
                 type="button"
                 className={`btn btn-sm ${resFilter === 'all' ? 'btn-primary' : 'btn-outline'}`}
                 onClick={() => setResFilter('all')}
               >
-                Tümü ({facilityReservations.length})
+                {t('Tümü', 'All')} ({facilityReservations.length})
               </button>
               <button
                 type="button"
                 className={`btn btn-sm ${resFilter === 'cancelled' ? 'btn-primary' : 'btn-outline'}`}
                 onClick={() => setResFilter('cancelled')}
               >
-                İptaller
+                {t('İptaller', 'Cancelled')}
               </button>
               <button
                 type="button"
@@ -817,21 +851,24 @@ export default function OwnerDashboardTab({
           {visibleReservations.length === 0 ? (
             <EmptyState
               icon={<CalendarIcon size={22} />}
-              title="Bu filtrede rezervasyon bulunmuyor"
-              description="Yeni rezervasyonlar yapıldığında tarih, saat ve kaptan iletişim bilgileri burada görünecektir."
+              title={t('Bu filtrede rezervasyon bulunmuyor', 'No reservations in this filter')}
+              description={t(
+                'Yeni rezervasyonlar yapıldığında tarih, saat ve kaptan iletişim bilgileri burada görünecektir.',
+                'New bookings will appear here with date, slot, and captain contact info.'
+              )}
             />
           ) : (
             <div className="data-table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Tarih / Saat</th>
-                    <th>Saha</th>
-                    <th>Maç / Tür</th>
-                    <th>Organizatör İletişim</th>
-                    <th className="text-right">Ücret</th>
-                    <th>Durum</th>
-                    <th className="text-right">İşlem</th>
+                    <th>{t('Tarih / Saat', 'Date / Time')}</th>
+                    <th>{t('Saha', 'Pitch')}</th>
+                    <th>{t('Maç / Tür', 'Match / Type')}</th>
+                    <th>{t('Organizatör İletişim', 'Organizer Contact')}</th>
+                    <th className="text-right">{t('Ücret', 'Price')}</th>
+                    <th>{t('Durum', 'Status')}</th>
+                    <th className="text-right">{t('İşlem', 'Action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -853,10 +890,10 @@ export default function OwnerDashboardTab({
                         <div>
                           {r.teamAName && r.teamBName
                             ? `${r.teamAName} vs ${r.teamBName}`
-                            : `Rezervasyon #${r.reservationId}`}
+                            : `${t('Rezervasyon', 'Reservation')} #${r.reservationId}`}
                         </div>
                         {r.reservationType === 'Tournament_Fixture' && (
-                          <Badge variant="purple">Turnuva Fikstürü</Badge>
+                          <Badge variant="purple">{t('Turnuva Fikstürü', 'Tournament Fixture')}</Badge>
                         )}
                       </td>
                       <td>
@@ -869,7 +906,7 @@ export default function OwnerDashboardTab({
                       <td className="text-right tabular-nums">
                         <strong>{Number(r.totalPrice).toFixed(0)} ₺</strong>
                       </td>
-                      <td>{getResStatusBadge(r.status)}</td>
+                      <td>{getResStatusBadge(r.status, isEn)}</td>
                       <td className="text-right">
                         {!r.isPast && (r.status === 'Confirmed' || r.status === 'Pending') ? (
                           <button
@@ -879,7 +916,7 @@ export default function OwnerDashboardTab({
                             onClick={() => handleCancelReservation(r.reservationId)}
                           >
                             <TrashIcon size={13} />
-                            <span>İptal Et</span>
+                            <span>{t('İptal Et', 'Cancel')}</span>
                           </button>
                         ) : (
                           <span className="section-subtitle">—</span>
@@ -899,8 +936,11 @@ export default function OwnerDashboardTab({
         <>
           {facForm && (
             <SectionCard
-              title={`${facForm.facilityName} — Tesis Bilgileri & Olanaklar`}
-              subtitle="İletişim bilgileri, çalışma saatleri ve tesis olanaklarınız halı sahalar vitrininde anında güncellenir."
+              title={`${facForm.facilityName} — ${t('Tesis Bilgileri & Olanaklar', 'Facility Details & Amenities')}`}
+              subtitle={t(
+                'İletişim bilgileri, çalışma saatleri ve tesis olanaklarınız halı sahalar vitrininde anında güncellenir.',
+                'Contact details, opening hours, and amenities update immediately in the public directory.'
+              )}
               icon={<BuildingIcon size={18} />}
               actions={
                 <button
@@ -910,7 +950,7 @@ export default function OwnerDashboardTab({
                   disabled={loading}
                 >
                   <RefreshIcon size={14} />
-                  <span>Yenile</span>
+                  <span>{t('Yenile', 'Refresh')}</span>
                 </button>
               }
             >
@@ -918,7 +958,7 @@ export default function OwnerDashboardTab({
                 <div className="form-grid">
                   <div className="field-group col-6">
                     <label htmlFor="own-fac-name" className="field-label">
-                      Tesis Adı
+                      {t('Tesis Adı', 'Facility Name')}
                     </label>
                     <input
                       id="own-fac-name"
@@ -934,7 +974,7 @@ export default function OwnerDashboardTab({
 
                   <div className="field-group col-3">
                     <label htmlFor="own-fac-phone" className="field-label">
-                      İletişim Telefonu
+                      {t('İletişim Telefonu', 'Contact Phone')}
                     </label>
                     <input
                       id="own-fac-phone"
@@ -950,7 +990,7 @@ export default function OwnerDashboardTab({
 
                   <div className="field-group col-3">
                     <label htmlFor="own-fac-hours" className="field-label">
-                      Çalışma Saatleri
+                      {t('Çalışma Saatleri', 'Opening Hours')}
                     </label>
                     <input
                       id="own-fac-hours"
@@ -965,7 +1005,7 @@ export default function OwnerDashboardTab({
 
                   <div className="field-group col-4">
                     <label htmlFor="own-fac-neigh" className="field-label">
-                      Mahalle
+                      {t('Mahalle', 'Neighborhood')}
                     </label>
                     <input
                       id="own-fac-neigh"
@@ -980,7 +1020,7 @@ export default function OwnerDashboardTab({
 
                   <div className="field-group col-8">
                     <label htmlFor="own-fac-addr" className="field-label">
-                      Açık Adres
+                      {t('Açık Adres', 'Street Address')}
                     </label>
                     <input
                       id="own-fac-addr"
@@ -997,7 +1037,7 @@ export default function OwnerDashboardTab({
                   <div className="field-group col-12">
                     <label htmlFor="own-fac-maps" className="field-label">
                       <MapPinIcon size={12} style={{ marginRight: '4px', verticalAlign: '-2px' }} />
-                      Google Haritalar Bağlantısı
+                      {t('Google Haritalar Bağlantısı', 'Google Maps URL')}
                     </label>
                     <input
                       id="own-fac-maps"
@@ -1013,7 +1053,7 @@ export default function OwnerDashboardTab({
 
                   <div className="field-group col-12">
                     <label htmlFor="own-fac-desc" className="field-label">
-                      Tesis Açıklaması
+                      {t('Tesis Açıklaması', 'Facility Description')}
                     </label>
                     <textarea
                       id="own-fac-desc"
@@ -1030,10 +1070,10 @@ export default function OwnerDashboardTab({
 
                 <div>
                   <span className="field-label" style={{ display: 'block', marginBottom: '8px' }}>
-                    Tesis Olanakları
+                    {t('Tesis Olanakları', 'Facility Amenities')}
                   </span>
                   <div className="owner-amenities-grid">
-                    {AMENITY_FLAGS.map((flag) => (
+                    {amenityFlags.map((flag) => (
                       <label key={flag.key} className="owner-amenity-toggle">
                         <input
                           type="checkbox"
@@ -1051,7 +1091,11 @@ export default function OwnerDashboardTab({
                 <div className="owner-save-row">
                   <button type="submit" className="btn btn-primary" disabled={savingFac}>
                     <CheckCircleIcon size={15} />
-                    <span>{savingFac ? 'Kaydediliyor...' : 'Tesis Bilgilerini Kaydet'}</span>
+                    <span>
+                      {savingFac
+                        ? t('Kaydediliyor...', 'Saving...')
+                        : t('Tesis Bilgilerini Kaydet', 'Save Facility Details')}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -1059,8 +1103,11 @@ export default function OwnerDashboardTab({
           )}
 
           <SectionCard
-            title={`Sahalar & Saatlik Ücretler (${facilityPitches.length})`}
-            subtitle="Mevcut sahalarınızın formatını, ücretini veya aktifliğini düzenleyin ya da yeni saha ekleyin."
+            title={`${t('Sahalar & Saatlik Ücretler', 'Pitches & Hourly Pricing')} (${facilityPitches.length})`}
+            subtitle={t(
+              'Mevcut sahalarınızın formatını, ücretini veya aktifliğini düzenleyin ya da yeni saha ekleyin.',
+              'Edit pitch format, hourly rate, prime-time rules, or add a new pitch.'
+            )}
             icon={<PitchIcon size={18} />}
             actions={
               <button
@@ -1069,7 +1116,7 @@ export default function OwnerDashboardTab({
                 onClick={() => setNewPitchOpen((prev) => !prev)}
               >
                 <PitchIcon size={14} />
-                <span>{newPitchOpen ? 'Vazgeç' : '+ Yeni Saha Ekle'}</span>
+                <span>{newPitchOpen ? t('Vazgeç', 'Cancel') : t('+ Yeni Saha Ekle', '+ Add Pitch')}</span>
               </button>
             }
           >
@@ -1078,14 +1125,14 @@ export default function OwnerDashboardTab({
                 <div className="form-grid">
                   <div className="field-group col-4">
                     <label htmlFor="new-pitch-name" className="field-label">
-                      Saha Adı
+                      {t('Saha Adı', 'Pitch Name')}
                     </label>
                     <input
                       id="new-pitch-name"
                       type="text"
                       className="input"
                       required
-                      placeholder="Örn. Saha 3 (Kapalı)"
+                      placeholder={t('Örn. Saha 3 (Kapalı)', 'e.g. Pitch 3 (Indoor)')}
                       value={newPitch.pitchName}
                       onChange={(e) => setNewPitch((p) => ({ ...p, pitchName: e.target.value }))}
                     />
@@ -1109,7 +1156,7 @@ export default function OwnerDashboardTab({
                   </div>
                   <div className="field-group col-3">
                     <label htmlFor="new-pitch-surface" className="field-label">
-                      Zemin Tipi
+                      {t('Zemin Tipi', 'Surface Type')}
                     </label>
                     <select
                       id="new-pitch-surface"
@@ -1119,14 +1166,14 @@ export default function OwnerDashboardTab({
                         setNewPitch((p) => ({ ...p, surfaceType: e.target.value }))
                       }
                     >
-                      <option value="FIFA_Pro_Artificial">FIFA Pro Suni Çim</option>
-                      <option value="Hybrid_Turf">Hibrit Çim</option>
-                      <option value="Granule_Turf">Granüllü Çim</option>
+                      <option value="FIFA_Pro_Artificial">{t('FIFA Pro Suni Çim', 'FIFA Pro Artificial Turf')}</option>
+                      <option value="Hybrid_Turf">{t('Hibrit Çim', 'Hybrid Turf')}</option>
+                      <option value="Granule_Turf">{t('Granüllü Çim', 'Granule Turf')}</option>
                     </select>
                   </div>
                   <div className="field-group col-3">
                     <label htmlFor="new-pitch-price" className="field-label">
-                      Saatlik Taban Ücret (₺)
+                      {t('Saatlik Taban Ücret (₺)', 'Base Hourly Price (₺)')}
                     </label>
                     <input
                       id="new-pitch-price"
@@ -1152,12 +1199,12 @@ export default function OwnerDashboardTab({
                         setNewPitch((p) => ({ ...p, hasPrimeTime: e.target.checked }))
                       }
                     />
-                    <span>Prime Time (Akşam Tarifesi)</span>
+                    <span>{t('Prime Time (Akşam Tarifesi)', 'Prime Time (Evening Pricing)')}</span>
                   </label>
                   {newPitch.hasPrimeTime ? (
                     <div className="owner-prime-fields">
                       <label className="owner-prime-field">
-                        <span>Başlangıç</span>
+                        <span>{t('Başlangıç', 'Starts At')}</span>
                         <select
                           className="select select-sm tabular-nums"
                           value={newPitch.primeStartTime}
@@ -1167,13 +1214,13 @@ export default function OwnerDashboardTab({
                         >
                           {HOUR_SLOTS.map((hr) => (
                             <option key={hr} value={hr}>
-                              {hr} ve sonrası
+                              {t(`${hr} ve sonrası`, `${hr} & later`)}
                             </option>
                           ))}
                         </select>
                       </label>
                       <label className="owner-prime-field">
-                        <span>Artış</span>
+                        <span>{t('Artış', 'Uplift')}</span>
                         <select
                           className="select select-sm tabular-nums"
                           value={String(newPitch.primeMultiplier)}
@@ -1199,7 +1246,10 @@ export default function OwnerDashboardTab({
                     </div>
                   ) : (
                     <span className="section-subtitle">
-                      Kapalı — tüm saatler standart ücretle ({Number(newPitch.baseHourlyPrice || 0)} ₺) açılır.
+                      {t(
+                        `Kapalı — tüm saatler standart ücretle (${Number(newPitch.baseHourlyPrice || 0)} ₺) açılır.`,
+                        `Off — all hours use the flat base rate (${Number(newPitch.baseHourlyPrice || 0)} ₺).`
+                      )}
                     </span>
                   )}
                 </div>
@@ -1210,11 +1260,15 @@ export default function OwnerDashboardTab({
                       checked={newPitch.isIndoor}
                       onChange={(e) => setNewPitch((p) => ({ ...p, isIndoor: e.target.checked }))}
                     />
-                    <span>Kapalı / Çadırlı Saha</span>
+                    <span>{t('Kapalı / Çadırlı Saha', 'Indoor / Covered Pitch')}</span>
                   </label>
                   <button type="submit" className="btn btn-primary btn-sm" disabled={creatingPitch}>
                     <CheckCircleIcon size={14} />
-                    <span>{creatingPitch ? 'Oluşturuluyor...' : 'Sahayı ve Saatleri Oluştur'}</span>
+                    <span>
+                      {creatingPitch
+                        ? t('Oluşturuluyor...', 'Creating...')
+                        : t('Sahayı ve Saatleri Oluştur', 'Create Pitch & Schedule')}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -1228,12 +1282,12 @@ export default function OwnerDashboardTab({
                     <div className="owner-pitch-head">
                       <strong>{p.pitchName}</strong>
                       <Badge variant={draft.isActive ? 'brand' : 'neutral'}>
-                        {draft.isActive ? 'Aktif' : 'Bakımda'}
+                        {draft.isActive ? t('Aktif', 'Active') : t('Bakımda', 'Maintenance')}
                       </Badge>
                     </div>
                     <div className="form-grid" style={{ marginTop: '10px' }}>
                       <div className="field-group col-6">
-                        <label className="field-label">Saha Adı</label>
+                        <label className="field-label">{t('Saha Adı', 'Pitch Name')}</label>
                         <input
                           type="text"
                           className="input input-sm"
@@ -1264,7 +1318,7 @@ export default function OwnerDashboardTab({
                         </select>
                       </div>
                       <div className="field-group col-3">
-                        <label className="field-label">Ücret (₺)</label>
+                        <label className="field-label">{t('Ücret (₺)', 'Rate (₺)')}</label>
                         <input
                           type="number"
                           min={100}
@@ -1298,7 +1352,7 @@ export default function OwnerDashboardTab({
                       {draft.hasPrimeTime ? (
                         <div className="owner-prime-fields">
                           <label className="owner-prime-field">
-                            <span>Başlangıç</span>
+                            <span>{t('Başlangıç', 'From')}</span>
                             <select
                               className="select select-sm tabular-nums"
                               value={draft.primeStartTime || '20:00'}
@@ -1311,13 +1365,13 @@ export default function OwnerDashboardTab({
                             >
                               {HOUR_SLOTS.map((hr) => (
                                 <option key={hr} value={hr}>
-                                  {hr} ve sonrası
+                                  {t(`${hr} ve sonrası`, `${hr} & later`)}
                                 </option>
                               ))}
                             </select>
                           </label>
                           <label className="owner-prime-field">
-                            <span>Artış</span>
+                            <span>{t('Artış', 'Uplift')}</span>
                             <select
                               className="select select-sm tabular-nums"
                               value={String(draft.primeMultiplier || 1.25)}
@@ -1347,7 +1401,7 @@ export default function OwnerDashboardTab({
                           </span>
                         </div>
                       ) : (
-                        <span className="section-subtitle">Kapalı (tek tarife)</span>
+                        <span className="section-subtitle">{t('Kapalı (tek tarife)', 'Off (flat rate)')}</span>
                       )}
                     </div>
                     <div className="owner-pitch-footer">
@@ -1363,7 +1417,7 @@ export default function OwnerDashboardTab({
                               }))
                             }
                           />
-                          <span>Kapalı</span>
+                          <span>{t('Kapalı', 'Indoor')}</span>
                         </label>
                         <label className="owner-amenity-toggle">
                           <input
@@ -1376,7 +1430,7 @@ export default function OwnerDashboardTab({
                               }))
                             }
                           />
-                          <span>Aktif (Rezerve Edilebilir)</span>
+                          <span>{t('Aktif (Rezerve Edilebilir)', 'Active (Bookable)')}</span>
                         </label>
                       </div>
                       <button
@@ -1385,7 +1439,7 @@ export default function OwnerDashboardTab({
                         disabled={savingPitchId === p.pitchId}
                         onClick={() => handleSavePitch(p.pitchId)}
                       >
-                        {savingPitchId === p.pitchId ? 'Kaydediliyor...' : 'Kaydet'}
+                        {savingPitchId === p.pitchId ? t('Kaydediliyor...', 'Saving...') : t('Kaydet', 'Save')}
                       </button>
                     </div>
                   </div>
@@ -1400,8 +1454,11 @@ export default function OwnerDashboardTab({
       {activeSection === 'owner-tournaments' && (
         <>
           <SectionCard
-            title={`Tesis Turnuvaları (${facilityTournaments.length})`}
-            subtitle="Turnuva oluşturun, kayıtlı takımlarla fikstürü başlatın ve maç sonuçlarını işleyin."
+            title={`${t('Tesis Turnuvaları', 'Venue Tournaments')} (${facilityTournaments.length})`}
+            subtitle={t(
+              'Turnuva oluşturun, kayıtlı takımlarla fikstürü başlatın ve maç sonuçlarını işleyin.',
+              'Create tournaments, generate fixtures for registered clubs, and record match results.'
+            )}
             icon={<TrophyIcon size={18} />}
             actions={
               <div className="section-actions">
@@ -1419,7 +1476,7 @@ export default function OwnerDashboardTab({
                   onClick={() => setTourModalOpen(true)}
                 >
                   <TrophyIcon size={14} />
-                  <span>+ Yeni Turnuva Kur</span>
+                  <span>{t('+ Yeni Turnuva Kur', '+ New Tournament')}</span>
                 </button>
               </div>
             }
@@ -1427,9 +1484,12 @@ export default function OwnerDashboardTab({
             {facilityTournaments.length === 0 ? (
               <EmptyState
                 icon={<TrophyIcon size={22} />}
-                title="Bu tesiste henüz turnuva oluşturulmadı"
-                description='"+ Yeni Turnuva Kur" butonuna basarak takım kayıtlarına açık ilk turnuvanızı başlatabilirsiniz.'
-                actionLabel="+ Yeni Turnuva Kur"
+                title={t('Bu tesiste henüz turnuva oluşturulmadı', 'No tournaments at this venue yet')}
+                description={t(
+                  '"+ Yeni Turnuva Kur" butonuna basarak takım kayıtlarına açık ilk turnuvanızı başlatabilirsiniz.',
+                  'Click "+ New Tournament" to launch your first tournament.'
+                )}
+                actionLabel={t('+ Yeni Turnuva Kur', '+ New Tournament')}
                 onAction={() => setTourModalOpen(true)}
               />
             ) : (
@@ -1437,58 +1497,58 @@ export default function OwnerDashboardTab({
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Turnuva Adı</th>
+                      <th>{t('Turnuva Adı', 'Tournament')}</th>
                       <th>Format</th>
-                      <th>Tarih Aralığı</th>
-                      <th className="text-right">Katılım</th>
-                      <th className="text-right">Takım</th>
-                      <th>Durum</th>
-                      <th className="text-right">Fikstür & Yönetim</th>
+                      <th>{t('Tarih Aralığı', 'Dates')}</th>
+                      <th className="text-right">{t('Katılım', 'Entry')}</th>
+                      <th className="text-right">{t('Takım', 'Teams')}</th>
+                      <th>{t('Durum', 'Status')}</th>
+                      <th className="text-right">{t('Fikstür & Yönetim', 'Fixtures & Control')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {facilityTournaments.map((t) => {
+                    {facilityTournaments.map((tour) => {
                       const tourFixCount = allFixtures.filter(
-                        (f) => f.tournamentId === t.tournamentId
+                        (f) => f.tournamentId === tour.tournamentId
                       ).length;
-                      const isSelected = activeTournament?.tournamentId === t.tournamentId;
+                      const isSelected = activeTournament?.tournamentId === tour.tournamentId;
                       return (
                         <tr
-                          key={t.tournamentId}
+                          key={tour.tournamentId}
                           className={isSelected ? 'owner-tour-row-active' : ''}
                         >
                           <td>
                             <button
                               type="button"
                               className="owner-tour-select-btn"
-                              onClick={() => setSelectedTourId(t.tournamentId)}
+                              onClick={() => setSelectedTourId(tour.tournamentId)}
                             >
-                              <strong>{t.tournamentName}</strong>
+                              <strong>{tour.tournamentName}</strong>
                             </button>
                           </td>
                           <td>
-                            {t.matchFormat} • {t.formatType.replace('_', ' / ')}
+                            {tour.matchFormat} • {tour.formatType.replace('_', ' / ')}
                           </td>
                           <td className="tabular-nums">
-                            {t.startDate} – {t.endDate}
+                            {tour.startDate} – {tour.endDate}
                           </td>
                           <td className="text-right tabular-nums">
-                            {Number(t.entryFee).toFixed(0)} ₺
+                            {Number(tour.entryFee).toFixed(0)} ₺
                           </td>
                           <td className="text-right tabular-nums">
-                            <Badge variant={t.registeredTeams >= 2 ? 'brand' : 'neutral'}>
-                              {t.registeredTeams} / {t.maxTeams}
+                            <Badge variant={tour.registeredTeams >= 2 ? 'brand' : 'neutral'}>
+                              {tour.registeredTeams} / {tour.maxTeams}
                             </Badge>
                           </td>
                           <td>
                             <select
-                              aria-label={`${t.tournamentName} durumu`}
+                              aria-label={`${tour.tournamentName} status`}
                               className="select select-sm"
-                              disabled={busyKey === `tour-${t.tournamentId}`}
-                              value={t.status}
-                              onChange={(e) => handleTournamentStatus(t.tournamentId, e.target.value)}
+                              disabled={busyKey === `tour-${tour.tournamentId}`}
+                              value={tour.status}
+                              onChange={(e) => handleTournamentStatus(tour.tournamentId, e.target.value)}
                             >
-                              {Object.entries(TOUR_STATUS_LABELS).map(([k, lbl]) => (
+                              {Object.entries(tourStatusLabels).map(([k, lbl]) => (
                                 <option key={k} value={k}>
                                   {lbl}
                                 </option>
@@ -1497,28 +1557,30 @@ export default function OwnerDashboardTab({
                           </td>
                           <td className="text-right">
                             <div className="owner-row-actions">
-                              {tourFixCount === 0 && t.status !== 'Completed' && t.status !== 'Cancelled' ? (
+                              {tourFixCount === 0 && tour.status !== 'Completed' && tour.status !== 'Cancelled' ? (
                                 <button
                                   type="button"
                                   className="btn btn-primary btn-sm"
-                                  disabled={t.registeredTeams < 2}
+                                  disabled={tour.registeredTeams < 2}
                                   title={
-                                    t.registeredTeams < 2
-                                      ? 'Fikstür için en az 2 kayıtlı takım gereklidir'
-                                      : 'Turnuvayı başlat ve fikstür eşleşmelerini belirle'
+                                    tour.registeredTeams < 2
+                                      ? t('Fikstür için en az 2 kayıtlı takım gereklidir', 'At least 2 registered teams are required')
+                                      : t('Turnuvayı başlat ve fikstür eşleşmelerini belirle', 'Start tournament & define fixture schedule')
                                   }
-                                  onClick={() => openStartFixturesModal(t)}
+                                  onClick={() => openStartFixturesModal(tour)}
                                 >
                                   <CalendarIcon size={13} />
-                                  <span>Turnuvayı Başlat & Fikstür</span>
+                                  <span>{t('Turnuvayı Başlat & Fikstür', 'Start & Set Fixtures')}</span>
                                 </button>
                               ) : (
                                 <button
                                   type="button"
                                   className="btn btn-outline btn-sm"
-                                  onClick={() => setSelectedTourId(t.tournamentId)}
+                                  onClick={() => setSelectedTourId(tour.tournamentId)}
                                 >
-                                  <span>Fikstürler ({tourFixCount})</span>
+                                  <span>
+                                    {t('Fikstürler', 'Fixtures')} ({tourFixCount})
+                                  </span>
                                 </button>
                               )}
                             </div>
@@ -1534,12 +1596,15 @@ export default function OwnerDashboardTab({
 
           {activeTournament && (
             <SectionCard
-              title={`${activeTournament.tournamentName} — Fikstür Takvimi & Skorlar`}
-              subtitle="Oluşturulan fikstür maçlarını inceleyin, sonraki turları ekleyin ve biten maçların skorunu girerek puan durumunu güncelleyin."
+              title={`${activeTournament.tournamentName} — ${t('Fikstür Takvimi & Skorlar', 'Fixture Schedule & Scores')}`}
+              subtitle={t(
+                'Oluşturulan fikstür maçlarını inceleyin, sonraki turları ekleyin ve biten maçların skorunu girerek puan durumunu güncelleyin.',
+                'Inspect scheduled fixtures, add knockout rounds, and enter final scores to update standings.'
+              )}
               icon={<CalendarIcon size={18} />}
               actions={
                 <div className="section-actions">
-                  {getTourStatusBadge(activeTournament.status)}
+                  {getTourStatusBadge(activeTournament.status, isEn)}
                   {activeTourFixtures.length === 0 &&
                   activeTourTeams.length >= 2 &&
                   activeTournament.status !== 'Completed' &&
@@ -1550,7 +1615,7 @@ export default function OwnerDashboardTab({
                       onClick={() => openStartFixturesModal(activeTournament)}
                     >
                       <CalendarIcon size={14} />
-                      <span>Turnuvayı Başlat & Fikstür Belirle</span>
+                      <span>{t('Turnuvayı Başlat & Fikstür Belirle', 'Start & Generate Fixtures')}</span>
                     </button>
                   ) : null}
                   {activeTourTeams.length >= 2 &&
@@ -1562,7 +1627,7 @@ export default function OwnerDashboardTab({
                         onClick={() => openAddSingleFixtureModal(activeTournament)}
                       >
                         <PlusIcon size={14} />
-                        <span>+ Yeni Tur / Maç Ekle</span>
+                        <span>{t('+ Yeni Tur / Maç Ekle', '+ Add Round / Match')}</span>
                       </button>
                     )}
                 </div>
@@ -1571,7 +1636,7 @@ export default function OwnerDashboardTab({
               {activeTourTeams.length > 0 && (
                 <div className="tour-teams-strip">
                   <span className="field-label" style={{ marginRight: '8px' }}>
-                    Kayıtlı Takımlar ({activeTourTeams.length}):
+                    {t('Kayıtlı Takımlar', 'Registered Teams')} ({activeTourTeams.length}):
                   </span>
                   {activeTourTeams.map((tm) => (
                     <Badge key={tm.teamId} variant="neutral">
@@ -1585,14 +1650,22 @@ export default function OwnerDashboardTab({
               {activeTourFixtures.length === 0 ? (
                 <EmptyState
                   icon={<CalendarIcon size={22} />}
-                  title="Henüz fikstür oluşturulmadı"
+                  title={t('Henüz fikstür oluşturulmadı', 'No fixtures scheduled yet')}
                   description={
                     activeTourTeams.length < 2
-                      ? 'Kayıtlı takım sayısı en az 2 olduğunda "Turnuvayı Başlat & Fikstür Belirle" butonu ile tüm maçları takvime yerleştirebilirsiniz.'
-                      : '"Turnuvayı Başlat & Fikstür Belirle" butonuyla otomatik veya özel fikstür eşleşmelerini sahalara atayabilirsiniz.'
+                      ? t(
+                          'Kayıtlı takım sayısı en az 2 olduğunda "Turnuvayı Başlat & Fikstür Belirle" butonu ile tüm maçları takvime yerleştirebilirsiniz.',
+                          'Once at least 2 teams are registered, click "Start & Generate Fixtures" to schedule all matches.'
+                        )
+                      : t(
+                          '"Turnuvayı Başlat & Fikstür Belirle" butonuyla otomatik veya özel fikstür eşleşmelerini sahalara atayabilirsiniz.',
+                          'Click "Start & Generate Fixtures" to assign automatic or custom pairings to your pitches.'
+                        )
                   }
                   actionLabel={
-                    activeTourTeams.length >= 2 ? 'Turnuvayı Başlat & Fikstür Belirle' : undefined
+                    activeTourTeams.length >= 2
+                      ? t('Turnuvayı Başlat & Fikstür Belirle', 'Start & Generate Fixtures')
+                      : undefined
                   }
                   onAction={
                     activeTourTeams.length >= 2
@@ -1605,13 +1678,13 @@ export default function OwnerDashboardTab({
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Tur / Aşama</th>
-                        <th>Tarih & Saat</th>
-                        <th>Saha</th>
-                        <th>Eşleşme</th>
-                        <th className="text-center">Skor</th>
-                        <th>Durum</th>
-                        <th className="text-right">Skor & Saat Yönetimi</th>
+                        <th>{t('Tur / Aşama', 'Stage / Round')}</th>
+                        <th>{t('Tarih & Saat', 'Date & Time')}</th>
+                        <th>{t('Saha', 'Pitch')}</th>
+                        <th>{t('Eşleşme', 'Matchup')}</th>
+                        <th className="text-center">{t('Skor', 'Score')}</th>
+                        <th>{t('Durum', 'Status')}</th>
+                        <th className="text-right">{t('Skor & Saat Yönetimi', 'Score & Schedule')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1643,7 +1716,9 @@ export default function OwnerDashboardTab({
                           </td>
                           <td>
                             <Badge variant={fx.matchStatus === 'Completed' ? 'brand' : 'warning'}>
-                              {fx.matchStatus === 'Completed' ? 'Tamamlandı' : 'Planlandı'}
+                              {fx.matchStatus === 'Completed'
+                                ? t('Tamamlandı', 'Completed')
+                                : t('Planlandı', 'Scheduled')}
                             </Badge>
                           </td>
                           <td className="text-right">
@@ -1653,7 +1728,9 @@ export default function OwnerDashboardTab({
                               onClick={() => openEditFixtureModal(fx)}
                             >
                               <span>
-                                {fx.matchStatus === 'Completed' ? 'Skoru Düzenle' : 'Skor Gir / Saat'}
+                                {fx.matchStatus === 'Completed'
+                                  ? t('Skoru Düzenle', 'Edit Score')
+                                  : t('Skor Gir / Saat', 'Enter Score / Slot')}
                               </span>
                             </button>
                           </td>
@@ -1674,21 +1751,22 @@ export default function OwnerDashboardTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Yeni Turnuva Kur"
+          aria-label={t('Yeni Turnuva Kur', 'Create Tournament')}
           onClick={() => setTourModalOpen(false)}
         >
           <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">Yeni Turnuva Kur</h3>
+                <h3 className="section-title">{t('Yeni Turnuva Kur', 'Create New Tournament')}</h3>
                 <span className="section-subtitle">
-                  {facForm?.facilityName || 'Halı Saha Tesisi'} adına turnuva oluşturun.
+                  {facForm?.facilityName || t('Halı Saha Tesisi', 'Turf Facility')} —{' '}
+                  {t('turnuva oluşturun.', 'launch a venue tournament.')}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setTourModalOpen(false)}
               >
                 <XIcon size={18} />
@@ -1698,14 +1776,14 @@ export default function OwnerDashboardTab({
             <form onSubmit={handleCreateTournament} className="stack-form">
               <div className="field-group">
                 <label htmlFor="own-tour-name" className="field-label">
-                  Turnuva Adı
+                  {t('Turnuva Adı', 'Tournament Name')}
                 </label>
                 <input
                   id="own-tour-name"
                   type="text"
                   className="input"
                   required
-                  placeholder="Örn. Bench Cafe Kış Kupası 2026"
+                  placeholder={t('Örn. Bench Cafe Kış Kupası 2026', 'e.g. Bench Cafe Winter Cup 2026')}
                   value={tourForm.tournamentName}
                   onChange={(e) =>
                     setTourForm((prev) => ({ ...prev, tournamentName: e.target.value }))
@@ -1715,7 +1793,7 @@ export default function OwnerDashboardTab({
 
               <div className="field-group">
                 <label htmlFor="own-tour-fac" className="field-label">
-                  Ev Sahibi Tesis
+                  {t('Ev Sahibi Tesis', 'Host Facility')}
                 </label>
                 <select
                   id="own-tour-fac"
@@ -1736,7 +1814,7 @@ export default function OwnerDashboardTab({
               <div className="form-grid-3">
                 <div className="field-group">
                   <label htmlFor="own-tour-format" className="field-label">
-                    Turnuva Tipi
+                    {t('Turnuva Tipi', 'Format Type')}
                   </label>
                   <select
                     id="own-tour-format"
@@ -1746,14 +1824,14 @@ export default function OwnerDashboardTab({
                       setTourForm((prev) => ({ ...prev, formatType: e.target.value }))
                     }
                   >
-                    <option value="Group_Knockout">Grup + Eleme</option>
-                    <option value="Knockout">Tek Eleme</option>
+                    <option value="Group_Knockout">{t('Grup + Eleme', 'Group + Knockout')}</option>
+                    <option value="Knockout">{t('Tek Eleme', 'Single Knockout')}</option>
                   </select>
                 </div>
 
                 <div className="field-group">
                   <label htmlFor="own-tour-matchfmt" className="field-label">
-                    Saha Formatı
+                    {t('Saha Formatı', 'Pitch Format')}
                   </label>
                   <select
                     id="own-tour-matchfmt"
@@ -1771,7 +1849,7 @@ export default function OwnerDashboardTab({
 
                 <div className="field-group">
                   <label htmlFor="own-tour-teams" className="field-label">
-                    Takım Sayısı
+                    {t('Takım Sayısı', 'Max Teams')}
                   </label>
                   <select
                     id="own-tour-teams"
@@ -1781,10 +1859,10 @@ export default function OwnerDashboardTab({
                       setTourForm((prev) => ({ ...prev, maxTeams: Number(e.target.value) }))
                     }
                   >
-                    <option value={4}>4 Takım</option>
-                    <option value={8}>8 Takım</option>
-                    <option value={16}>16 Takım</option>
-                    <option value={32}>32 Takım</option>
+                    <option value={4}>4 {t('Takım', 'Teams')}</option>
+                    <option value={8}>8 {t('Takım', 'Teams')}</option>
+                    <option value={16}>16 {t('Takım', 'Teams')}</option>
+                    <option value={32}>32 {t('Takım', 'Teams')}</option>
                   </select>
                 </div>
               </div>
@@ -1792,7 +1870,7 @@ export default function OwnerDashboardTab({
               <div className="form-grid-3">
                 <div className="field-group">
                   <label htmlFor="own-tour-fee" className="field-label">
-                    Katılım Ücreti (₺)
+                    {t('Katılım Ücreti (₺)', 'Entry Fee (₺)')}
                   </label>
                   <input
                     id="own-tour-fee"
@@ -1808,7 +1886,7 @@ export default function OwnerDashboardTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="own-tour-start" className="field-label">
-                    Başlangıç Tarihi
+                    {t('Başlangıç Tarihi', 'Start Date')}
                   </label>
                   <input
                     id="own-tour-start"
@@ -1823,7 +1901,7 @@ export default function OwnerDashboardTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="own-tour-end" className="field-label">
-                    Bitiş Tarihi
+                    {t('Bitiş Tarihi', 'End Date')}
                   </label>
                   <input
                     id="own-tour-end"
@@ -1840,7 +1918,9 @@ export default function OwnerDashboardTab({
 
               <button type="submit" className="btn btn-primary btn-full" disabled={creatingTour}>
                 <TrophyIcon size={16} />
-                <span>{creatingTour ? 'Oluşturuluyor...' : 'Turnuvayı Yayınla'}</span>
+                <span>
+                  {creatingTour ? t('Oluşturuluyor...', 'Creating...') : t('Turnuvayı Yayınla', 'Publish Tournament')}
+                </span>
               </button>
             </form>
           </div>
@@ -1853,21 +1933,27 @@ export default function OwnerDashboardTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Turnuvayı Başlat ve Fikstürleri Belirle"
+          aria-label={t('Turnuvayı Başlat ve Fikstürleri Belirle', 'Start Tournament & Set Fixtures')}
           onClick={() => setStartTourModal(null)}
         >
           <div className="booking-modal booking-modal-wide" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">Turnuvayı Başlat &amp; Fikstürleri Belirle</h3>
+                <h3 className="section-title">
+                  {t('Turnuvayı Başlat & Fikstürleri Belirle', 'Start Tournament & Set Fixtures')}
+                </h3>
                 <span className="section-subtitle">
-                  {startTourModal.tournamentName} — Eşleşmeleri düzenleyin veya otomatik saat atamasıyla turnuvayı başlatın.
+                  {startTourModal.tournamentName} —{' '}
+                  {t(
+                    'Eşleşmeleri düzenleyin veya otomatik saat atamasıyla turnuvayı başlatın.',
+                    'Edit pairings or auto-assign available pitch slots to start the tournament.'
+                  )}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setStartTourModal(null)}
               >
                 <XIcon size={18} />
@@ -1878,7 +1964,7 @@ export default function OwnerDashboardTab({
               <div className="form-grid-3">
                 <div className="field-group">
                   <label htmlFor="fx-base-date" className="field-label">
-                    Fikstür Başlangıç Tarihi
+                    {t('Fikstür Başlangıç Tarihi', 'Fixture Start Date')}
                   </label>
                   <input
                     id="fx-base-date"
@@ -1890,7 +1976,7 @@ export default function OwnerDashboardTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="fx-base-pitch" className="field-label">
-                    Varsayılan Saha
+                    {t('Varsayılan Saha', 'Default Pitch')}
                   </label>
                   <select
                     id="fx-base-pitch"
@@ -1912,7 +1998,7 @@ export default function OwnerDashboardTab({
                     onClick={handleRegenerateDrafts}
                   >
                     <RefreshIcon size={14} />
-                    <span>Eşleşmeleri Otomatik Oluştur</span>
+                    <span>{t('Eşleşmeleri Otomatik Oluştur', 'Auto-Generate Pairings')}</span>
                   </button>
                 </div>
               </div>
@@ -1926,7 +2012,7 @@ export default function OwnerDashboardTab({
                     <div key={idx} className="fixture-draft-row">
                       <span className="fixture-draft-idx tabular-nums">#{idx + 1}</span>
                       <select
-                        aria-label={`${idx + 1}. maç Ev Sahibi Takım`}
+                        aria-label={`Match ${idx + 1} Home`}
                         className="select select-sm"
                         value={row.teamAId}
                         onChange={(e) =>
@@ -1943,7 +2029,7 @@ export default function OwnerDashboardTab({
                       </select>
                       <span className="fixture-vs-pill">VS</span>
                       <select
-                        aria-label={`${idx + 1}. maç Deplasman Takım`}
+                        aria-label={`Match ${idx + 1} Away`}
                         className="select select-sm"
                         value={row.teamBId}
                         onChange={(e) =>
@@ -1961,7 +2047,7 @@ export default function OwnerDashboardTab({
                       <input
                         type="text"
                         className="input input-sm"
-                        placeholder="Aşama (ör. 1. Hafta)"
+                        placeholder={t('Aşama (ör. 1. Hafta)', 'Stage (e.g. Week 1)')}
                         value={row.fixtureStage}
                         onChange={(e) =>
                           setFixtureDrafts((prev) =>
@@ -1974,7 +2060,7 @@ export default function OwnerDashboardTab({
                       <input
                         type="date"
                         className="input input-sm tabular-nums"
-                        title="Boş bırakırsanız otomatik uygun tarih atanır"
+                        title={t('Boş bırakırsanız otomatik uygun tarih atanır', 'Leave blank to auto-assign an available date')}
                         value={row.reservationDate}
                         onChange={(e) =>
                           setFixtureDrafts((prev) =>
@@ -1986,7 +2072,7 @@ export default function OwnerDashboardTab({
                       />
                       <select
                         className="select select-sm tabular-nums"
-                        title="Boş bırakırsanız otomatik uygun saat atanır"
+                        title={t('Boş bırakırsanız otomatik uygun saat atanır', 'Leave blank to auto-assign an available slot')}
                         value={row.startTime}
                         onChange={(e) =>
                           setFixtureDrafts((prev) =>
@@ -1996,7 +2082,7 @@ export default function OwnerDashboardTab({
                           )
                         }
                       >
-                        <option value="">Otomatik Saat</option>
+                        <option value="">{t('Otomatik Saat', 'Auto Slot')}</option>
                         {HOUR_SLOTS.map((hr) => (
                           <option key={hr} value={hr}>
                             {hr}
@@ -2006,7 +2092,7 @@ export default function OwnerDashboardTab({
                       <button
                         type="button"
                         className="btn btn-danger-ghost btn-sm"
-                        aria-label="Maçı kaldır"
+                        aria-label={t('Maçı kaldır', 'Remove match')}
                         onClick={() =>
                           setFixtureDrafts((prev) => prev.filter((_, i) => i !== idx))
                         }
@@ -2032,7 +2118,7 @@ export default function OwnerDashboardTab({
                         teamAId: modalTeams[0] ? String(modalTeams[0].teamId) : '',
                         teamBId: modalTeams[1] ? String(modalTeams[1].teamId) : '',
                         fixtureRound: 1,
-                        fixtureStage: 'Ek Eşleşme',
+                        fixtureStage: t('Ek Eşleşme', 'Extra Match'),
                         pitchId: fixtureDefaultPitchId,
                         reservationDate: '',
                         startTime: '',
@@ -2041,14 +2127,17 @@ export default function OwnerDashboardTab({
                   }}
                 >
                   <PlusIcon size={13} />
-                  <span>+ Maç Satırı Ekle</span>
+                  <span>{t('+ Maç Satırı Ekle', '+ Add Match Row')}</span>
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={submittingFixtures}>
                   <CheckCircleIcon size={15} />
                   <span>
                     {submittingFixtures
-                      ? 'Fikstür Oluşturuluyor...'
-                      : `Turnuvayı Başlat (${fixtureDrafts.length} Maç)`}
+                      ? t('Fikstür Oluşturuluyor...', 'Generating Fixtures...')
+                      : t(
+                          `Turnuvayı Başlat (${fixtureDrafts.length} Maç)`,
+                          `Start Tournament (${fixtureDrafts.length} Matches)`
+                        )}
                   </span>
                 </button>
               </div>
@@ -2063,19 +2152,19 @@ export default function OwnerDashboardTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Yeni Tur veya Maç Ekle"
+          aria-label={t('Yeni Tur veya Maç Ekle', 'Add Round or Fixture')}
           onClick={() => setAddFixtureModal(null)}
         >
           <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">Yeni Tur / Fikstür Maçı Ekle</h3>
+                <h3 className="section-title">{t('Yeni Tur / Fikstür Maçı Ekle', 'Add Next Round / Fixture')}</h3>
                 <span className="section-subtitle">{addFixtureModal.tournamentName}</span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setAddFixtureModal(null)}
               >
                 <XIcon size={18} />
@@ -2090,7 +2179,7 @@ export default function OwnerDashboardTab({
                 return (
                   <div className="form-grid">
                     <div className="field-group col-6">
-                      <label className="field-label">Ev Sahibi Takım</label>
+                      <label className="field-label">{t('Ev Sahibi Takım', 'Home Team')}</label>
                       <select
                         className="select"
                         value={addFixtureForm.teamAId}
@@ -2106,7 +2195,7 @@ export default function OwnerDashboardTab({
                       </select>
                     </div>
                     <div className="field-group col-6">
-                      <label className="field-label">Deplasman Takım</label>
+                      <label className="field-label">{t('Deplasman Takım', 'Away Team')}</label>
                       <select
                         className="select"
                         value={addFixtureForm.teamBId}
@@ -2127,7 +2216,7 @@ export default function OwnerDashboardTab({
 
               <div className="form-grid">
                 <div className="field-group col-4">
-                  <label className="field-label">Tur No</label>
+                  <label className="field-label">{t('Tur No', 'Round #')}</label>
                   <input
                     type="number"
                     min={1}
@@ -2140,12 +2229,12 @@ export default function OwnerDashboardTab({
                   />
                 </div>
                 <div className="field-group col-8">
-                  <label className="field-label">Aşama / Hafta Adı</label>
+                  <label className="field-label">{t('Aşama / Hafta Adı', 'Stage / Round Label')}</label>
                   <input
                     type="text"
                     className="input"
                     required
-                    placeholder="Örn. Yarı Final, Final, 2. Hafta"
+                    placeholder={t('Örn. Yarı Final, Final, 2. Hafta', 'e.g. Semi-Final, Final, Week 2')}
                     value={addFixtureForm.fixtureStage}
                     onChange={(e) =>
                       setAddFixtureForm((p) => ({ ...p, fixtureStage: e.target.value }))
@@ -2156,7 +2245,7 @@ export default function OwnerDashboardTab({
 
               <div className="form-grid-3">
                 <div className="field-group">
-                  <label className="field-label">Saha</label>
+                  <label className="field-label">{t('Saha', 'Pitch')}</label>
                   <select
                     className="select"
                     value={addFixtureForm.pitchId}
@@ -2170,7 +2259,7 @@ export default function OwnerDashboardTab({
                   </select>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Tarih</label>
+                  <label className="field-label">{t('Tarih', 'Date')}</label>
                   <input
                     type="date"
                     className="input tabular-nums"
@@ -2182,7 +2271,7 @@ export default function OwnerDashboardTab({
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Başlangıç Saati</label>
+                  <label className="field-label">{t('Başlangıç Saati', 'Kickoff Time')}</label>
                   <select
                     className="select tabular-nums"
                     value={addFixtureForm.startTime}
@@ -2205,7 +2294,11 @@ export default function OwnerDashboardTab({
                 disabled={addingSingleFixture}
               >
                 <PlusIcon size={15} />
-                <span>{addingSingleFixture ? 'Ekleniyor...' : 'Maçı Fikstüre Ekle'}</span>
+                <span>
+                  {addingSingleFixture
+                    ? t('Ekleniyor...', 'Adding...')
+                    : t('Maçı Fikstüre Ekle', 'Add Match to Fixtures')}
+                </span>
               </button>
             </form>
           </div>
@@ -2218,13 +2311,13 @@ export default function OwnerDashboardTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Fikstür Skoru ve Saat Düzenle"
+          aria-label={t('Fikstür Skoru ve Saat Düzenle', 'Edit Fixture Score & Slot')}
           onClick={() => setEditFixtureModal(null)}
         >
           <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">Fikstür Sonucu &amp; Saat Düzenle</h3>
+                <h3 className="section-title">{t('Fikstür Sonucu & Saat Düzenle', 'Edit Fixture Result & Slot')}</h3>
                 <span className="section-subtitle">
                   {editFixtureModal.teamAName} vs {editFixtureModal.teamBName}
                 </span>
@@ -2232,7 +2325,7 @@ export default function OwnerDashboardTab({
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setEditFixtureModal(null)}
               >
                 <XIcon size={18} />
@@ -2242,7 +2335,9 @@ export default function OwnerDashboardTab({
             <form onSubmit={handleSaveFixtureEdit} className="stack-form">
               <div className="form-grid">
                 <div className="field-group col-6">
-                  <label className="field-label">{editFixtureModal.teamAName} Skoru</label>
+                  <label className="field-label">
+                    {editFixtureModal.teamAName} {t('Skoru', 'Score')}
+                  </label>
                   <input
                     type="number"
                     min={0}
@@ -2255,7 +2350,9 @@ export default function OwnerDashboardTab({
                   />
                 </div>
                 <div className="field-group col-6">
-                  <label className="field-label">{editFixtureModal.teamBName} Skoru</label>
+                  <label className="field-label">
+                    {editFixtureModal.teamBName} {t('Skoru', 'Score')}
+                  </label>
                   <input
                     type="number"
                     min={0}
@@ -2277,11 +2374,16 @@ export default function OwnerDashboardTab({
                     setEditFixtureForm((p) => ({ ...p, completeMatch: e.target.checked }))
                   }
                 />
-                <span>Maçı Tamamlandı olarak işaretle ve puan durumuna işle</span>
+                <span>
+                  {t(
+                    'Maçı Tamamlandı olarak işaretle ve puan durumuna işle',
+                    'Mark match as Completed and update tournament standings'
+                  )}
+                </span>
               </label>
 
               <div className="field-group">
-                <label className="field-label">Tur / Aşama Adı</label>
+                <label className="field-label">{t('Tur / Aşama Adı', 'Stage / Round')}</label>
                 <input
                   type="text"
                   className="input"
@@ -2294,7 +2396,7 @@ export default function OwnerDashboardTab({
 
               <div className="form-grid-3">
                 <div className="field-group">
-                  <label className="field-label">Saha</label>
+                  <label className="field-label">{t('Saha', 'Pitch')}</label>
                   <select
                     className="select"
                     value={editFixtureForm.pitchId}
@@ -2310,7 +2412,7 @@ export default function OwnerDashboardTab({
                   </select>
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Tarih</label>
+                  <label className="field-label">{t('Tarih', 'Date')}</label>
                   <input
                     type="date"
                     className="input tabular-nums"
@@ -2321,7 +2423,7 @@ export default function OwnerDashboardTab({
                   />
                 </div>
                 <div className="field-group">
-                  <label className="field-label">Saat</label>
+                  <label className="field-label">{t('Saat', 'Time')}</label>
                   <select
                     className="select tabular-nums"
                     value={editFixtureForm.startTime}
@@ -2344,7 +2446,11 @@ export default function OwnerDashboardTab({
                 disabled={savingFixtureEdit}
               >
                 <CheckCircleIcon size={15} />
-                <span>{savingFixtureEdit ? 'Kaydediliyor...' : 'Fikstürü Kaydet'}</span>
+                <span>
+                  {savingFixtureEdit
+                    ? t('Kaydediliyor...', 'Saving...')
+                    : t('Fikstürü Kaydet', 'Save Fixture')}
+                </span>
               </button>
             </form>
           </div>

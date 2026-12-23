@@ -9,13 +9,14 @@ import {
   UserIcon,
 } from './Icons';
 import { Badge, SectionCard } from './ui/Primitives';
-
-const ROLE_TITLES = {
-  Admin: 'Sistem Yöneticisi',
-  Facility_Owner: 'Halı Saha Tesisi Sahibi',
-};
+import { useI18n } from '../i18n/I18nContext';
 
 export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) {
+  const { t } = useI18n();
+  const ROLE_TITLES = {
+    Admin: t('Sistem Yöneticisi', 'System Administrator'),
+    Facility_Owner: t('Halı Saha Tesisi Sahibi', 'Turf Facility Owner'),
+  };
   const [form, setForm] = useState({
     fullName: currentUser?.fullName || '',
     username: currentUser?.username || '',
@@ -65,7 +66,7 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
         phoneNumber: form.phoneNumber.trim(),
       });
       if (onUserUpdated) onUserUpdated(updated);
-      notify('success', 'Kurumsal hesap bilgileriniz güncellendi.');
+      notify('success', t('Kurumsal hesap bilgileriniz güncellendi.', 'Your account details have been updated.'));
     } catch (err) {
       notify('error', err.message);
     } finally {
@@ -76,11 +77,11 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (pwForm.newPassword.length < 6) {
-      notify('error', 'Yeni şifre en az 6 karakter olmalıdır.');
+      notify('error', t('Yeni şifre en az 6 karakter olmalıdır.', 'New password must be at least 6 characters.'));
       return;
     }
     if (pwForm.newPassword !== pwForm.confirmPassword) {
-      notify('error', 'Yeni şifre ile şifre tekrarı uyuşmuyor.');
+      notify('error', t('Yeni şifre ile şifre tekrarı uyuşmuyor.', 'New password and confirmation do not match.'));
       return;
     }
     setSavingPw(true);
@@ -105,8 +106,11 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
   return (
     <div className="staff-account-grid">
       <SectionCard
-        title="Yetkili Hesap Bilgileri"
-        subtitle="Yönetim ve tesis portalında görünen kimlik, kullanıcı adı ve iletişim bilgilerinizi güncelleyin."
+        title={t('Yetkili Hesap Bilgileri', 'Staff Account Details')}
+        subtitle={t(
+          'Yönetim ve tesis portalında görünen kimlik, kullanıcı adı ve iletişim bilgilerinizi güncelleyin.',
+          'Update your name, username, and contact details shown across the management portal.'
+        )}
         icon={isAdmin ? <ShieldIcon size={18} /> : <BuildingIcon size={18} />}
         actions={
           <Badge variant={isAdmin ? 'purple' : 'warning'}>
@@ -118,7 +122,7 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
           <div className="form-grid">
             <div className="field-group col-6">
               <label htmlFor="staff-fullname" className="field-label">
-                Ad Soyad / Yetkili İsmi
+                {t('Ad Soyad / Yetkili İsmi', 'Full Name')}
               </label>
               <input
                 id="staff-fullname"
@@ -132,7 +136,7 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
 
             <div className="field-group col-6">
               <label htmlFor="staff-username" className="field-label">
-                Kullanıcı Adı
+                {t('Kullanıcı Adı', 'Username')}
               </label>
               <input
                 id="staff-username"
@@ -146,7 +150,7 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
 
             <div className="field-group col-6">
               <label htmlFor="staff-email" className="field-label">
-                Kayıtlı E-Posta
+                {t('Kayıtlı E-Posta', 'Registered Email')}
               </label>
               <input
                 id="staff-email"
@@ -159,7 +163,7 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
 
             <div className="field-group col-6">
               <label htmlFor="staff-phone" className="field-label">
-                İletişim Telefonu
+                {t('İletişim Telefonu', 'Contact Phone')}
               </label>
               <input
                 id="staff-phone"
@@ -174,26 +178,32 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
 
           <div className="owner-save-row">
             <span className="section-subtitle">
-              Bu hesap yönetim yetkisine sahip olduğundan oyuncu kartı / lig profili oluşturulmaz.
+              {t(
+                'Bu hesap yönetim yetkisine sahip olduğundan oyuncu kartı / lig profili oluşturulmaz.',
+                'Management accounts do not create a player card or league profile.'
+              )}
             </span>
             <button type="submit" className="btn btn-primary" disabled={saving}>
               <CheckCircleIcon size={15} />
-              <span>{saving ? 'Kaydediliyor...' : 'Hesabı Güncelle'}</span>
+              <span>{saving ? t('Kaydediliyor...', 'Saving...') : t('Hesabı Güncelle', 'Update Account')}</span>
             </button>
           </div>
         </form>
       </SectionCard>
 
       <SectionCard
-        title="Güvenlik & Şifre Değiştir"
-        subtitle="Hesap güvenliğiniz için güçlü bir şifre belirleyin."
+        title={t('Güvenlik & Şifre Değiştir', 'Security & Change Password')}
+        subtitle={t(
+          'Hesap güvenliğiniz için güçlü bir şifre belirleyin.',
+          'Choose a strong password to keep your management account secure.'
+        )}
         icon={<LockIcon size={18} />}
       >
         <form onSubmit={handleChangePassword} className="stack-form">
           <div className="form-grid-3">
             <div className="field-group">
               <label htmlFor="staff-cur-pw" className="field-label">
-                Mevcut Şifre
+                {t('Mevcut Şifre', 'Current Password')}
               </label>
               <input
                 id="staff-cur-pw"
@@ -206,7 +216,7 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
             </div>
             <div className="field-group">
               <label htmlFor="staff-new-pw" className="field-label">
-                Yeni Şifre
+                {t('Yeni Şifre', 'New Password')}
               </label>
               <input
                 id="staff-new-pw"
@@ -220,7 +230,7 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
             </div>
             <div className="field-group">
               <label htmlFor="staff-conf-pw" className="field-label">
-                Yeni Şifre (Tekrar)
+                {t('Yeni Şifre (Tekrar)', 'Confirm New Password')}
               </label>
               <input
                 id="staff-conf-pw"
@@ -236,11 +246,14 @@ export default function StaffAccountTab({ currentUser, onUserUpdated, notify }) 
 
           <div className="owner-save-row">
             <span className="section-subtitle">
-              Şifre güncellendiğinde mevcut oturumunuz açık kalmaya devam eder.
+              {t(
+                'Şifre güncellendiğinde mevcut oturumunuz açık kalmaya devam eder.',
+                'Your active session remains signed in after updating your password.'
+              )}
             </span>
             <button type="submit" className="btn btn-outline" disabled={savingPw}>
               <RefreshIcon size={14} />
-              <span>{savingPw ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}</span>
+              <span>{savingPw ? t('Güncelleniyor...', 'Updating...') : t('Şifreyi Güncelle', 'Update Password')}</span>
             </button>
           </div>
         </form>

@@ -14,29 +14,7 @@ import {
   XIcon,
 } from './Icons';
 import { Badge, EmptyState, KpiCard, OvrFormDelta, SectionCard } from './ui/Primitives';
-
-const POSITION_OPTIONS = [
-  { value: 'GK', label: 'Kaleci (GK)' },
-  { value: 'DEF', label: 'Defans (DEF)' },
-  { value: 'MID', label: 'Orta Saha (MID)' },
-  { value: 'FWD', label: 'Forvet (FWD)' },
-];
-
-const POSITION_FILTERS = [
-  { value: '', label: 'Tümü' },
-  { value: 'GK', label: 'GK' },
-  { value: 'DEF', label: 'DEF' },
-  { value: 'MID', label: 'MID' },
-  { value: 'FWD', label: 'FWD' },
-];
-
-function normalizePositionRole(badgeOrPos) {
-  const upper = String(badgeOrPos || 'MID').trim().toUpperCase();
-  if (upper === 'GK') return 'GK';
-  if (['DEF', 'CB', 'LCB', 'RCB', 'LB', 'RB', 'LWB', 'RWB'].includes(upper)) return 'DEF';
-  if (['FWD', 'ST', 'CF', 'LW', 'RW'].includes(upper)) return 'FWD';
-  return 'MID';
-}
+import { useI18n } from '../i18n/I18nContext';
 
 function getStatusVariant(status) {
   if (status === 'Open' || status === 'Accepted') return 'brand';
@@ -44,14 +22,22 @@ function getStatusVariant(status) {
   return 'neutral';
 }
 
-function getStatusLabel(status) {
-  if (status === 'Open') return 'Açık';
-  if (status === 'Filled') return 'Doldu';
-  if (status === 'Cancelled') return 'İptal';
-  if (status === 'Pending') return 'Beklemede';
-  if (status === 'Accepted') return 'Kabul Edildi';
-  if (status === 'Rejected') return 'Reddedildi';
+function getStatusLabel(status, isEn) {
+  if (status === 'Open') return isEn ? 'Open' : 'Açık';
+  if (status === 'Filled') return isEn ? 'Filled' : 'Doldu';
+  if (status === 'Cancelled') return isEn ? 'Cancelled' : 'İptal';
+  if (status === 'Pending') return isEn ? 'Pending' : 'Beklemede';
+  if (status === 'Accepted') return isEn ? 'Accepted' : 'Kabul Edildi';
+  if (status === 'Rejected') return isEn ? 'Rejected' : 'Reddedildi';
   return status;
+}
+
+function normalizePositionRole(badgeOrPos) {
+  const upper = String(badgeOrPos || 'MID').trim().toUpperCase();
+  if (upper === 'GK') return 'GK';
+  if (['DEF', 'CB', 'LCB', 'RCB', 'LB', 'RB', 'LWB', 'RWB'].includes(upper)) return 'DEF';
+  if (['FWD', 'ST', 'CF', 'LW', 'RW'].includes(upper)) return 'FWD';
+  return 'MID';
 }
 
 function toTrUpper(value) {
@@ -66,6 +52,20 @@ export default function MercenaryTab({
   notify,
   onDataChanged,
 }) {
+  const { isEn, t } = useI18n();
+  const POSITION_OPTIONS = [
+    { value: 'GK', label: t('Kaleci (GK)', 'Goalkeeper (GK)') },
+    { value: 'DEF', label: t('Defans (DEF)', 'Defender (DEF)') },
+    { value: 'MID', label: t('Orta Saha (MID)', 'Midfielder (MID)') },
+    { value: 'FWD', label: t('Forvet (FWD)', 'Forward (FWD)') },
+  ];
+  const POSITION_FILTERS = [
+    { value: '', label: t('Tümü', 'All') },
+    { value: 'GK', label: 'GK' },
+    { value: 'DEF', label: 'DEF' },
+    { value: 'MID', label: 'MID' },
+    { value: 'FWD', label: 'FWD' },
+  ];
   const [data, setData] = useState({ listings: [], applications: [] });
   const [matches, setMatches] = useState([]);
   const [includeAll, setIncludeAll] = useState(true);
@@ -182,12 +182,12 @@ export default function MercenaryTab({
   const handlePublish = async (e) => {
     e.preventDefault();
     if (!currentUser) {
-      notify('error', 'Oyuncu ilanı yayınlamak için giriş yapmalısınız.');
+      notify('error', t('Oyuncu ilanı yayınlamak için giriş yapmalısınız.', 'Please sign in to publish a player listing.'));
       onRequireAuth();
       return;
     }
     if (!matchId) {
-      notify('error', 'İlan açmak için organizatörü olduğunuz aktif bir maç seçmelisiniz.');
+      notify('error', t('İlan açmak için organizatörü olduğunuz aktif bir maç seçmelisiniz.', 'Select an active match you organize to post a listing.'));
       return;
     }
 
@@ -219,7 +219,7 @@ export default function MercenaryTab({
 
   const handleApply = async (listingId) => {
     if (!currentUser) {
-      notify('error', 'İlanlara başvurmak için giriş yapmalısınız.');
+      notify('error', t('İlanlara başvurmak için giriş yapmalısınız.', 'Please sign in to apply to listings.'));
       onRequireAuth();
       return;
     }
@@ -295,57 +295,66 @@ export default function MercenaryTab({
     <div>
       <div className="kpi-grid">
         <KpiCard
-          label="Açık İlan"
+          label={t('Açık İlan', 'Open Listings')}
           value={openCount}
-          hint="Aktif oyuncu arayan maç"
+          meta={t('Aktif oyuncu arayan maç', 'Matches looking for players')}
           icon={<UserPlusIcon size={16} />}
         />
         <KpiCard
-          label="Bekleyen Başvuru"
+          label={t('Bekleyen Başvuru', 'Pending Applications')}
           value={pendingAppCount}
-          hint="Kaptan onayı bekliyor"
+          meta={t('Kaptan onayı bekliyor', 'Awaiting captain approval')}
           icon={<UsersIcon size={16} />}
         />
         <KpiCard
-          label="Ücretsiz Davet"
+          label={t('Ücretsiz Davet', 'Free Invites')}
           value={freeCount}
-          hint="Saha payı muaf ilan"
+          meta={t('Saha payı muaf ilan', 'Fee-waived player slots')}
           icon={<SparklesIcon size={16} />}
         />
         <KpiCard
-          label="Benim İlanlarım"
+          label={t('Benim İlanlarım', 'My Listings')}
           value={myListingsCount}
-          hint={currentUser ? currentUser.fullName : 'Giriş gereklidir'}
+          meta={currentUser ? currentUser.fullName : t('Giriş gereklidir', 'Sign in required')}
           icon={<ShieldIcon size={16} />}
         />
       </div>
 
       <div className="mercenary-layout">
         <SectionCard
-          title="Eksik Oyuncu İlanı Yayınla"
-          subtitle="Rezerve ettiğiniz aktif maçlarda boş kalan taktik slotlar için oyuncu arayın."
+          title={t('Eksik Oyuncu İlanı Yayınla', 'Post Open Player Listing')}
+          subtitle={t(
+            'Rezerve ettiğiniz aktif maçlarda boş kalan taktik slotlar için oyuncu arayın.',
+            'Recruit reliable players for open tactical slots in your active booked matches.'
+          )}
           icon={<UserPlusIcon size={18} />}
         >
           {!currentUser ? (
             <EmptyState
               icon={<ShieldIcon size={22} />}
-              title="İlan açmak için giriş yapın"
-              description="Yalnızca maçı rezerve eden organizatör kendi maçı için dışarıdan oyuncu ilanı açabilir."
-              actionLabel="Giriş Yap"
+              title={t('İlan açmak için giriş yapın', 'Sign in to post a listing')}
+              description={t(
+                'Yalnızca maçı rezerve eden organizatör kendi maçı için dışarıdan oyuncu ilanı açabilir.',
+                'Only the match organizer can post open player listings for their booked match.'
+              )}
+              actionLabel={t('Giriş Yap', 'Sign In')}
               onAction={onRequireAuth}
             />
           ) : myActiveMatches.length === 0 ? (
             <EmptyState
               icon={<UsersIcon size={22} />}
-              title="Aktif organizatör maçınız bulunmuyor"
-              description="Önce Halı Sahalar sekmesinden rezervasyon yaparak bir maç oluşturun; ardından eksik mevkiler için buradan ilan açabilirsiniz."
+              title={t('Aktif organizatör maçınız bulunmuyor', 'No active organized matches')}
+              description={t(
+                'Önce Halı Sahalar sekmesinden rezervasyon yaparak bir maç oluşturun; ardından eksik mevkiler için buradan ilan açabilirsiniz.',
+                'Book a pitch slot under the Pitches tab first; then post listings for missing positions here.'
+              )}
             />
           ) : (
             <form onSubmit={handlePublish} className="stack-form">
               {targetSlotKey && (
                 <div className="mercenary-draft-pill">
                   <span>
-                    Tahtadan Seçilen Slot: <strong>{targetSlotKey}</strong>
+                    {t('Tahtadan Seçilen Slot:', 'Selected Board Slot:')} <strong>{targetSlotKey}</strong>
                   </span>
                   <button
                     type="button"
@@ -355,14 +364,14 @@ export default function MercenaryTab({
                       if (onClearDraft) onClearDraft();
                     }}
                   >
-                    Slot Bağını Kaldır
+                    {t('Slot Bağını Kaldır', 'Unlink Slot')}
                   </button>
                 </div>
               )}
 
               <div className="field-group">
                 <label htmlFor="merc-match" className="field-label">
-                  Organizatörü Olduğunuz Maç
+                  {t('Organizatörü Olduğunuz Maç', 'Your Organized Match')}
                 </label>
                 <select
                   id="merc-match"
@@ -386,7 +395,7 @@ export default function MercenaryTab({
               <div className="form-grid-2">
                 <div className="field-group">
                   <label htmlFor="merc-pos" className="field-label">
-                    Aranan Mevki
+                    {t('Aranan Mevki', 'Needed Position')}
                   </label>
                   <select
                     id="merc-pos"
@@ -404,7 +413,7 @@ export default function MercenaryTab({
 
                 <div className="field-group">
                   <label htmlFor="merc-side" className="field-label">
-                    Takım Tarafı
+                    {t('Takım Tarafı', 'Team Side')}
                   </label>
                   <select
                     id="merc-side"
@@ -416,10 +425,10 @@ export default function MercenaryTab({
                     }}
                   >
                     <option value="A">
-                      {selectedMatch ? `${toTrUpper(selectedMatch.teamAName)} (A)` : 'A TAKIMI'}
+                      {selectedMatch ? `${toTrUpper(selectedMatch.teamAName)} (A)` : t('A TAKIMI', 'TEAM A')}
                     </option>
                     <option value="B">
-                      {selectedMatch ? `${toTrUpper(selectedMatch.teamBName)} (B)` : 'B TAKIMI'}
+                      {selectedMatch ? `${toTrUpper(selectedMatch.teamBName)} (B)` : t('B TAKIMI', 'TEAM B')}
                     </option>
                   </select>
                 </div>
@@ -442,7 +451,7 @@ export default function MercenaryTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="merc-rel" className="field-label">
-                    Min. Güven (%)
+                    {t('Min. Güven (%)', 'Min. Reliability (%)')}
                   </label>
                   <input
                     id="merc-rel"
@@ -456,7 +465,7 @@ export default function MercenaryTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="merc-quota" className="field-label">
-                    Kontenjan
+                    {t('Kontenjan', 'Quota')}
                   </label>
                   <input
                     id="merc-quota"
@@ -476,12 +485,17 @@ export default function MercenaryTab({
                   checked={isFree}
                   onChange={(e) => setIsFree(e.target.checked)}
                 />
-                <span>Ücretsiz Katılım (Ekstra saha payı ödemez)</span>
+                <span>
+                  {t(
+                    'Ücretsiz Katılım (Ekstra saha payı ödemez)',
+                    'Free Join (Exempt from split pitch fee)'
+                  )}
+                </span>
               </label>
 
               <div className="field-group">
                 <label htmlFor="merc-note" className="field-label">
-                  İlan Açıklaması
+                  {t('İlan Açıklaması', 'Listing Note')}
                 </label>
                 <input
                   id="merc-note"
@@ -490,25 +504,35 @@ export default function MercenaryTab({
                   className="input"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Saat, saha seviyesi veya mevki notu ekleyin..."
+                  placeholder={t(
+                    'Saat, saha seviyesi veya mevki notu ekleyin...',
+                    'Add match tempo, pitch level, or position details...'
+                  )}
                 />
               </div>
 
               <button type="submit" className="btn btn-primary btn-full" disabled={publishing}>
                 <UserPlusIcon size={16} />
-                <span>{publishing ? 'Yayınlanıyor...' : 'Eksik Oyuncu İlanını Yayınla'}</span>
+                <span>
+                  {publishing
+                    ? t('Yayınlanıyor...', 'Publishing...')
+                    : t('Eksik Oyuncu İlanını Yayınla', 'Publish Player Listing')}
+                </span>
               </button>
             </form>
           )}
         </SectionCard>
 
         <SectionCard
-          title="Açık Oyuncu İlanları & Başvurular"
-          subtitle="Mevkiye göre filtreleyin, başvuruların FIFA oyuncu kartını inceleyip onaylayın."
+          title={t('Açık Oyuncu İlanları & Başvurular', 'Open Player Listings & Applications')}
+          subtitle={t(
+            'Mevkiye göre filtreleyin, başvuruların FIFA oyuncu kartını inceleyip onaylayın.',
+            'Filter by position, inspect applicant FIFA cards, and approve players onto your squad.'
+          )}
           icon={<UsersIcon size={18} />}
           actions={
             <div className="mercenary-filter-bar">
-              <div className="pos-filter-pills" role="group" aria-label="Mevki filtresi">
+              <div className="pos-filter-pills" role="group" aria-label={t('Mevki filtresi', 'Position filter')}>
                 {POSITION_FILTERS.map((f) => (
                   <button
                     key={f.value || 'all'}
@@ -527,7 +551,7 @@ export default function MercenaryTab({
                 className="btn btn-outline btn-sm"
                 onClick={() => setIncludeAll((v) => !v)}
               >
-                {includeAll ? 'Sadece Açıklar' : 'Tüm İlanları Göster'}
+                {includeAll ? t('Sadece Açıklar', 'Open Only') : t('Tüm İlanları Göster', 'Show All Listings')}
               </button>
             </div>
           }
@@ -537,8 +561,11 @@ export default function MercenaryTab({
           ) : filteredListings.length === 0 ? (
             <EmptyState
               icon={<UserPlusIcon size={22} />}
-              title="Filtreye uygun açık ilan yok"
-              description="Soldaki formdan yeni bir eksik oyuncu ilanı açabilir veya diğer mevkileri görüntüleyebilirsiniz."
+              title={t('Filtreye uygun açık ilan yok', 'No matching open listings')}
+              description={t(
+                'Soldaki formdan yeni bir eksik oyuncu ilanı açabilir veya diğer mevkileri görüntüleyebilirsiniz.',
+                'Post a new listing from the form on the left or switch position filters.'
+              )}
             />
           ) : (
             <div className="listing-cards-stack">
@@ -552,8 +579,8 @@ export default function MercenaryTab({
                   : null;
                 const sideLabel =
                   listing.targetTeamSide === 'A'
-                    ? toTrUpper(listing.teamAName || 'A TAKIMI')
-                    : toTrUpper(listing.teamBName || 'B TAKIMI');
+                    ? toTrUpper(listing.teamAName || t('A TAKIMI', 'TEAM A'))
+                    : toTrUpper(listing.teamBName || t('B TAKIMI', 'TEAM B'));
 
                 return (
                   <article key={listing.listingId} className="merc-listing-card">
@@ -564,16 +591,18 @@ export default function MercenaryTab({
                           <Badge variant="neutral">Slot: {listing.targetSlotKey}</Badge>
                         )}
                         <Badge variant={listing.isFreeForMercenary ? 'brand' : 'warning'}>
-                          {listing.isFreeForMercenary ? 'Ücretsiz Davet' : 'Saha Paylı'}
+                          {listing.isFreeForMercenary
+                            ? t('Ücretsiz Davet', 'Free Invite')
+                            : t('Saha Paylı', 'Shared Fee')}
                         </Badge>
                         <Badge variant={getStatusVariant(listing.listingStatus)}>
-                          {getStatusLabel(listing.listingStatus)}
+                          {getStatusLabel(listing.listingStatus, isEn)}
                         </Badge>
                       </div>
 
                       <div className="merc-listing-head-right">
                         <span className="tabular-nums merc-quota-chip">
-                          {listing.quotaFilled} / {listing.quotaNeeded} Doldu
+                          {listing.quotaFilled} / {listing.quotaNeeded} {t('Doldu', 'Filled')}
                         </span>
                         {isCaptain && listing.listingStatus === 'Open' && (
                           <button
@@ -583,7 +612,7 @@ export default function MercenaryTab({
                             onClick={() => handleCancelListing(listing.listingId)}
                           >
                             <TrashIcon size={13} />
-                            <span>İlanı Kapat</span>
+                            <span>{t('İlanı Kapat', 'Close Listing')}</span>
                           </button>
                         )}
                       </div>
@@ -593,7 +622,9 @@ export default function MercenaryTab({
                       <strong>
                         {toTrUpper(listing.teamAName)} vs {toTrUpper(listing.teamBName)}
                       </strong>
-                      <span className="merc-side-tag">Aranan Takım: {sideLabel}</span>
+                      <span className="merc-side-tag">
+                        {t('Aranan Takım:', 'Target Team:')} {sideLabel}
+                      </span>
                     </div>
 
                     <div className="merc-meta-row tabular-nums">
@@ -604,13 +635,16 @@ export default function MercenaryTab({
                         <ClockIcon size={13} /> {listing.reservationDate} • {listing.startTime}
                       </span>
                       <span>
-                        <ShieldIcon size={13} /> Kaptan: {listing.captainName}
+                        <ShieldIcon size={13} /> {t('Kaptan:', 'Captain:')} {listing.captainName}
                       </span>
                     </div>
 
                     <div className="merc-req-row tabular-nums">
                       <span>Min. OVR: {listing.minRatingRequired}+</span>
-                      <span>Min. Güvenilirlik: %{listing.minReliabilityRequired}+</span>
+                      <span>
+                        {t('Min. Güvenilirlik:', 'Min. Reliability:')}{' '}
+                        {isEn ? `${listing.minReliabilityRequired}%+` : `%${listing.minReliabilityRequired}+`}
+                      </span>
                       <span>Format: {listing.capacityFormat}</span>
                     </div>
 
@@ -625,8 +659,8 @@ export default function MercenaryTab({
                           <div className="merc-my-app-status">
                             <CheckCircleIcon size={15} />
                             <span>
-                              Başvuru Durumunuz:{' '}
-                              <strong>{getStatusLabel(myApp.status)}</strong>
+                              {t('Başvuru Durumunuz:', 'Your Application Status:')}{' '}
+                              <strong>{getStatusLabel(myApp.status, isEn)}</strong>
                             </span>
                           </div>
                         ) : (
@@ -634,7 +668,10 @@ export default function MercenaryTab({
                             <input
                               type="text"
                               className="input"
-                              placeholder="Kaptana kısa başvuru notu (örn. 7 numara orta sahayım)..."
+                              placeholder={t(
+                                'Kaptana kısa başvuru notu (örn. 7 numara orta sahayım)...',
+                                'Short note to the captain (e.g. box-to-box midfielder)...'
+                              )}
                               value={applyNotes[listing.listingId] || ''}
                               onChange={(e) =>
                                 setApplyNotes((prev) => ({
@@ -651,9 +688,9 @@ export default function MercenaryTab({
                             >
                               {currentUser
                                 ? busyActionId === `apply-${listing.listingId}`
-                                  ? 'Gönderiliyor...'
-                                  : 'İlana Başvur'
-                                : 'Giriş Yap & Başvur'}
+                                  ? t('Gönderiliyor...', 'Applying...')
+                                  : t('İlana Başvur', 'Apply')
+                                : t('Giriş Yap & Başvur', 'Sign In & Apply')}
                             </button>
                           </>
                         )}
@@ -664,7 +701,7 @@ export default function MercenaryTab({
                     {listingApps.length > 0 && (
                       <div className="merc-apps-section">
                         <div className="merc-apps-heading">
-                          Başvuran Oyuncular ({listingApps.length})
+                          {t('Başvuran Oyuncular', 'Applicants')} ({listingApps.length})
                         </div>
                         <div className="merc-apps-list">
                           {listingApps.map((app) => (
@@ -691,7 +728,7 @@ export default function MercenaryTab({
                                       <OvrFormDelta player={app} />
                                     </span>
                                     <span className="tabular-nums merc-rel-chip">
-                                      %{app.reliabilityScore} Güven
+                                      {isEn ? `${app.reliabilityScore}% Rel.` : `%${app.reliabilityScore} Güven`}
                                     </span>
                                   </div>
                                   {app.applicationNote && (
@@ -709,7 +746,7 @@ export default function MercenaryTab({
                                   }
                                 >
                                   <UserIcon size={13} />
-                                  <span>Kartı Gör</span>
+                                  <span>{t('Kartı Gör', 'View Card')}</span>
                                 </button>
 
                                 {app.status === 'Pending' &&
@@ -724,7 +761,7 @@ export default function MercenaryTab({
                                     >
                                       {busyActionId === `approve-${app.applicationId}`
                                         ? '...'
-                                        : 'Onayla'}
+                                        : t('Onayla', 'Approve')}
                                     </button>
                                     <button
                                       type="button"
@@ -732,12 +769,12 @@ export default function MercenaryTab({
                                       disabled={busyActionId === `reject-${app.applicationId}`}
                                       onClick={() => handleReject(app.applicationId)}
                                     >
-                                      Reddet
+                                      {t('Reddet', 'Reject')}
                                     </button>
                                   </>
                                 ) : (
                                   <Badge variant={getStatusVariant(app.status)}>
-                                    {getStatusLabel(app.status)}
+                                    {getStatusLabel(app.status, isEn)}
                                   </Badge>
                                 )}
                               </div>
@@ -760,7 +797,7 @@ export default function MercenaryTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Başvuran Oyuncu Kartı"
+          aria-label={t('Başvuran Oyuncu Kartı', 'Applicant Player Card')}
           onClick={() => setPreviewApplicant(null)}
         >
           <div
@@ -771,14 +808,17 @@ export default function MercenaryTab({
               <div>
                 <h3 className="section-title">{previewApplicant.app.applicantName}</h3>
                 <span className="section-subtitle">
-                  {previewApplicant.app.district} • {previewApplicant.app.preferredFoot} Ayak •{' '}
-                  Güvenilirlik %{previewApplicant.app.reliabilityScore}
+                  {previewApplicant.app.district} • {previewApplicant.app.preferredFoot} •{' '}
+                  {t('Güvenilirlik', 'Reliability')}{' '}
+                  {isEn
+                    ? `${previewApplicant.app.reliabilityScore}%`
+                    : `%${previewApplicant.app.reliabilityScore}`}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setPreviewApplicant(null)}
               >
                 <XIcon size={18} />
@@ -791,15 +831,15 @@ export default function MercenaryTab({
               <div className="fut-preview-stats tabular-nums">
                 <div className="player-mini-stats">
                   <div>
-                    <small>MAÇ</small>
+                    <small>{t('MAÇ', 'MATCHES')}</small>
                     <strong>{previewApplicant.app.matchesPlayed}</strong>
                   </div>
                   <div>
-                    <small>GOL</small>
+                    <small>{t('GOL', 'GOALS')}</small>
                     <strong>{previewApplicant.app.totalGoals}</strong>
                   </div>
                   <div>
-                    <small>ASİST</small>
+                    <small>{t('ASİST', 'ASSISTS')}</small>
                     <strong>{previewApplicant.app.totalAssists}</strong>
                   </div>
                   <div>
@@ -810,7 +850,8 @@ export default function MercenaryTab({
 
                 {previewApplicant.app.applicationNote && (
                   <div className="merc-preview-note">
-                    <strong>Başvuru Notu:</strong> {previewApplicant.app.applicationNote}
+                    <strong>{t('Başvuru Notu:', 'Application Note:')}</strong>{' '}
+                    {previewApplicant.app.applicationNote}
                   </div>
                 )}
 
@@ -832,7 +873,7 @@ export default function MercenaryTab({
                         }
                       >
                         <CheckCircleIcon size={15} />
-                        <span>Kadromuza Onayla</span>
+                        <span>{t('Kadromuza Onayla', 'Approve into Squad')}</span>
                       </button>
                       <button
                         type="button"
@@ -842,7 +883,7 @@ export default function MercenaryTab({
                         }
                         onClick={() => handleReject(previewApplicant.app.applicationId)}
                       >
-                        Reddet
+                        {t('Reddet', 'Reject')}
                       </button>
                     </div>
                   )}

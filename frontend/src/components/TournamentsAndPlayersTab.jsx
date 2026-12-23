@@ -16,6 +16,7 @@ import {
   XIcon,
 } from './Icons';
 import { Badge, EmptyState, OvrFormDelta, SectionCard } from './ui/Primitives';
+import { useI18n } from '../i18n/I18nContext';
 
 const JERSEY_COLOR_MAP = {
   'navy blue': '#1e3a8a',
@@ -49,10 +50,10 @@ function getDefaultDateString(offsetDays) {
   return d.toISOString().slice(0, 10);
 }
 
-function getRoleTr(role) {
-  if (role === 'Captain') return 'Kaptan';
-  if (role === 'Substitute') return 'Yedek';
-  return 'İlk 11';
+function getRoleLabel(role, isEn) {
+  if (role === 'Captain') return isEn ? 'Captain' : 'Kaptan';
+  if (role === 'Substitute') return isEn ? 'Sub' : 'Yedek';
+  return isEn ? 'Starter' : 'İlk 11';
 }
 
 function toTrUpper(value) {
@@ -66,6 +67,15 @@ export default function TournamentsAndPlayersTab({
   notify,
   onDataChanged,
 }) {
+  const { isEn, t } = useI18n();
+  const jerseySwatches = [
+    { color: '#0F766E', label: t('Zümrüt Yeşil', 'Emerald Green') },
+    { color: '#1D4ED8', label: t('Lacivert Mavi', 'Royal Blue') },
+    { color: '#B91C1C', label: t('Koyu Kırmızı', 'Crimson Red') },
+    { color: '#1E293B', label: t('Antrasit Siyah', 'Charcoal Black') },
+    { color: '#B45309', label: t('Altın Kehribar', 'Amber Gold') },
+    { color: '#047857', label: t('Orman Yeşili', 'Forest Green') },
+  ];
   const [tournaments, setTournaments] = useState([]);
   const [standingsByTour, setStandingsByTour] = useState({});
   const [teams, setTeams] = useState([]);
@@ -279,7 +289,7 @@ export default function TournamentsAndPlayersTab({
     e.preventDefault();
     if (!currentUser || !canCreateTournament) return;
     if (!tourForm.tournamentName.trim()) {
-      notify('error', 'Turnuva adını girmelisiniz.');
+      notify('error', t('Turnuva adını girmelisiniz.', 'Please enter a tournament name.'));
       return;
     }
 
@@ -297,7 +307,7 @@ export default function TournamentsAndPlayersTab({
         startDate: tourForm.startDate,
         endDate: tourForm.endDate,
       });
-      notify('success', 'Turnuva oluşturuldu ve takım kayıtlarına açıldı.');
+      notify('success', t('Turnuva oluşturuldu ve takım kayıtlarına açıldı.', 'Tournament created and opened for team registration.'));
       setTourModalOpen(false);
       setTourForm((prev) => ({ ...prev, tournamentName: '' }));
       await loadAll();
@@ -318,7 +328,7 @@ export default function TournamentsAndPlayersTab({
     const teamId = Number(draft.teamId || eligible[0]?.teamId);
     const groupCode = draft.groupCode || 'A';
     if (!teamId) {
-      notify('error', 'Kayıt edilebilecek uygun bir takım seçin.');
+      notify('error', t('Kayıt edilebilecek uygun bir takım seçin.', 'Select an eligible team to register.'));
       return;
     }
 
@@ -328,7 +338,7 @@ export default function TournamentsAndPlayersTab({
         teamId,
         groupCode: tournament.formatType === 'Group_Knockout' ? groupCode : null,
       });
-      notify('success', 'Takımınız turnuvaya başarıyla kaydedildi.');
+      notify('success', t('Takımınız turnuvaya başarıyla kaydedildi.', 'Your team has been registered for the tournament.'));
       await loadAll();
       if (onDataChanged) onDataChanged();
     } catch (err) {
@@ -357,7 +367,7 @@ export default function TournamentsAndPlayersTab({
       return;
     }
     if (teamForm.teamName.trim().length < 2) {
-      notify('error', 'Takım adı en az 2 karakter olmalıdır.');
+      notify('error', t('Takım adı en az 2 karakter olmalıdır.', 'Team name must be at least 2 characters.'));
       return;
     }
 
@@ -370,7 +380,7 @@ export default function TournamentsAndPlayersTab({
         homeDistrict: teamForm.homeDistrict.trim() || 'Buca',
         memberPlayerIds: teamForm.memberPlayerIds,
       });
-      notify('success', 'Amatör takımınız kuruldu.');
+      notify('success', t('Amatör takımınız kuruldu.', 'Your amateur club has been created.'));
       setTeamModalOpen(false);
       setTeamForm({
         teamName: '',
@@ -396,7 +406,7 @@ export default function TournamentsAndPlayersTab({
         playerId: Number(selectedFriendToAdd),
         squadRole: selectedSquadRole,
       });
-      notify('success', 'Oyuncu kulüp kadrosuna eklendi.');
+      notify('success', t('Oyuncu kulüp kadrosuna eklendi.', 'Player added to the club roster.'));
       setAddMemberTeam(null);
       setSelectedFriendToAdd('');
       await loadAll();
@@ -411,7 +421,7 @@ export default function TournamentsAndPlayersTab({
     setBusyKey(`rem-member-${teamId}-${playerId}`);
     try {
       await api.removeTeamMember(teamId, playerId);
-      notify('success', 'Oyuncu kulüp kadrosundan çıkarıldı.');
+      notify('success', t('Oyuncu kulüp kadrosundan çıkarıldı.', 'Player removed from the club roster.'));
       await loadAll();
     } catch (err) {
       notify('error', err.message);
@@ -422,7 +432,7 @@ export default function TournamentsAndPlayersTab({
 
   const handleQuickFriendAction = async (player) => {
     if (!currentUser) {
-      notify('error', 'Arkadaş eklemek için giriş yapmalısınız.');
+      notify('error', t('Arkadaş eklemek için giriş yapmalısınız.', 'Please sign in to add friends.'));
       onOpenAuth && onOpenAuth('login');
       return;
     }
@@ -431,10 +441,10 @@ export default function TournamentsAndPlayersTab({
     try {
       if (rel?.relationStatus === 'Incoming' && rel.friendshipId) {
         await api.acceptFriendRequest(rel.friendshipId);
-        notify('success', `${player.fullName} ile artık arkadaşsınız.`);
+        notify('success', t(`${player.fullName} ile artık arkadaşsınız.`, `You are now friends with ${player.fullName}.`));
       } else {
         await api.sendFriendRequest(player.playerId);
-        notify('success', `${player.fullName} kullanıcısına arkadaşlık isteği gönderildi.`);
+        notify('success', t(`${player.fullName} kullanıcısına arkadaşlık isteği gönderildi.`, `Friend request sent to ${player.fullName}.`));
       }
       await loadAll();
     } catch (err) {
@@ -489,7 +499,7 @@ export default function TournamentsAndPlayersTab({
         onClick={() => setTourModalOpen(true)}
       >
         <TrophyIcon size={15} />
-        <span>+ Yeni Turnuva Oluştur</span>
+        <span>{t('+ Yeni Turnuva Oluştur', '+ Create Tournament')}</span>
       </button>
     ) : null;
 
@@ -498,8 +508,11 @@ export default function TournamentsAndPlayersTab({
       {/* Section 1: Turnuvalar & Puan Durumu */}
       {tournaments.length === 0 ? (
         <SectionCard
-          title="Aktif Turnuvalar & Puan Durumu"
-          subtitle="Buca ve İzmir genelindeki halı saha turnuvaları ve canlı lig tabloları."
+          title={t('Aktif Turnuvalar & Puan Durumu', 'Active Tournaments & Standings')}
+          subtitle={t(
+            'Buca ve İzmir genelindeki halı saha turnuvaları ve canlı lig tabloları.',
+            'Turf football tournaments and live league tables across Buca & Izmir.'
+          )}
           icon={<TrophyIcon size={18} />}
           actions={adminCreateButton}
         >
@@ -508,63 +521,78 @@ export default function TournamentsAndPlayersTab({
           ) : (
             <EmptyState
               icon={<TrophyIcon size={22} />}
-              title="Yaklaşan turnuva duyurulacak"
+              title={t('Yaklaşan turnuva duyurulacak', 'Upcoming tournaments coming soon')}
               description={
                 canCreateTournament
-                  ? 'Sağ üstteki "+ Yeni Turnuva Oluştur" butonuyla sezonun ilk halı saha turnuvasını başlatabilirsiniz.'
-                  : 'Yeni sezon halı saha turnuvaları eklendiğinde puan tablosu ve gol krallığı burada yer alacaktır.'
+                  ? t(
+                      'Sağ üstteki "+ Yeni Turnuva Oluştur" butonuyla sezonun ilk halı saha turnuvasını başlatabilirsiniz.',
+                      'Click "+ Create Tournament" above to launch the first turf tournament of the season.'
+                    )
+                  : t(
+                      'Yeni sezon halı saha turnuvaları eklendiğinde puan tablosu ve gol krallığı burada yer alacaktır.',
+                      'Standings, fixtures, and top scorers will appear here once a tournament is announced.'
+                    )
               }
-              actionLabel={canCreateTournament ? '+ Yeni Turnuva Oluştur' : undefined}
+              actionLabel={canCreateTournament ? t('+ Yeni Turnuva Oluştur', '+ Create Tournament') : undefined}
               onAction={canCreateTournament ? () => setTourModalOpen(true) : undefined}
             />
           )}
         </SectionCard>
       ) : (
-        tournaments.map((t, tIndex) => {
-          const stData = standingsByTour[t.tournamentId] || { standings: [], topScorers: [] };
-          const eligible = eligibleTeamsForTournament(t);
-          const draft = regDrafts[t.tournamentId] || {};
+        tournaments.map((tour, tIndex) => {
+          const stData = standingsByTour[tour.tournamentId] || { standings: [], topScorers: [] };
+          const eligible = eligibleTeamsForTournament(tour);
+          const draft = regDrafts[tour.tournamentId] || {};
           const selectedTeamId = draft.teamId || (eligible[0] ? String(eligible[0].teamId) : '');
           const selectedGroup = draft.groupCode || 'A';
 
+          const statusLabel =
+            tour.status === 'Registration_Open'
+              ? t('Kayıtlar Açık', 'Registration Open')
+              : tour.status === 'Ongoing'
+              ? t('Devam Ediyor', 'Ongoing')
+              : tour.status === 'Completed'
+              ? t('Tamamlandı', 'Completed')
+              : tour.status;
+
           return (
             <SectionCard
-              key={t.tournamentId}
-              title={`${t.tournamentName} (${t.matchFormat} • ${t.formatType.replace('_', ' / ')})`}
-              subtitle={`${t.facilityName} (${t.district}) • ${t.startDate} – ${t.endDate}`}
+              key={tour.tournamentId}
+              title={`${tour.tournamentName} (${tour.matchFormat} • ${tour.formatType.replace('_', ' / ')})`}
+              subtitle={`${tour.facilityName} (${tour.district}) • ${tour.startDate} – ${tour.endDate}`}
               icon={<TrophyIcon size={18} />}
               actions={
                 <div className="section-actions">
                   <Badge variant="neutral" className="tabular-nums">
-                    Katılım: {Number(t.entryFee).toFixed(0)} ₺
+                    {t('Katılım:', 'Entry:')} {Number(tour.entryFee).toFixed(0)} ₺
                   </Badge>
                   <Badge variant="brand" dot className="tabular-nums">
-                    {t.status === 'Registration_Open' ? 'Kayıtlar Açık' : t.status} (
-                    {t.registeredTeams}/{t.maxTeams} Takım)
+                    {statusLabel} ({tour.registeredTeams}/{tour.maxTeams} {t('Takım', 'Teams')})
                   </Badge>
                   {tIndex === 0 && adminCreateButton}
                 </div>
               }
             >
               {/* Team registration bar for club captains / admin */}
-              {t.status === 'Registration_Open' && eligible.length > 0 && (
+              {tour.status === 'Registration_Open' && eligible.length > 0 && (
                 <div className="tour-register-bar">
                   <div className="tour-register-info">
                     <ShieldIcon size={16} />
                     <span>
-                      <strong>Turnuvaya Takım Kaydet:</strong> Kaptanı olduğunuz kulübü seçin.
+                      <strong>{t('Turnuvaya Takım Kaydet:', 'Register Team:')}</strong>{' '}
+                      {t('Kaptanı olduğunuz kulübü seçin.', 'Choose a club you captain.')}
                     </span>
                   </div>
                   <div className="tour-register-controls">
                     <select
                       className="select"
-                      aria-label="Kayıt edilecek takım"
+                      aria-label={t('Kayıt edilecek takım', 'Team to register')}
                       value={selectedTeamId}
                       onChange={(e) =>
                         setRegDrafts((prev) => ({
                           ...prev,
-                          [t.tournamentId]: {
-                            ...prev[t.tournamentId],
+                          [tour.tournamentId]: {
+                            ...prev[tour.tournamentId],
                             teamId: e.target.value,
                           },
                         }))
@@ -572,21 +600,22 @@ export default function TournamentsAndPlayersTab({
                     >
                       {eligible.map((tm) => (
                         <option key={tm.teamId} value={tm.teamId}>
-                          {toTrUpper(tm.teamName)} ({toTrUpper(tm.abbreviation)}) • {tm.activeMembers} Oyuncu
+                          {toTrUpper(tm.teamName)} ({toTrUpper(tm.abbreviation)}) • {tm.activeMembers}{' '}
+                          {t('Oyuncu', 'Players')}
                         </option>
                       ))}
                     </select>
 
-                    {t.formatType === 'Group_Knockout' && (
+                    {tour.formatType === 'Group_Knockout' && (
                       <select
                         className="select"
-                        aria-label="Grup seçimi"
+                        aria-label={t('Grup seçimi', 'Group selection')}
                         value={selectedGroup}
                         onChange={(e) =>
                           setRegDrafts((prev) => ({
                             ...prev,
-                            [t.tournamentId]: {
-                              ...prev[t.tournamentId],
+                            [tour.tournamentId]: {
+                              ...prev[tour.tournamentId],
                               groupCode: e.target.value,
                             },
                           }))
@@ -594,7 +623,7 @@ export default function TournamentsAndPlayersTab({
                       >
                         {GROUP_CODES.map((g) => (
                           <option key={g} value={g}>
-                            Grup {g}
+                            {t('Grup', 'Group')} {g}
                           </option>
                         ))}
                       </select>
@@ -603,10 +632,12 @@ export default function TournamentsAndPlayersTab({
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      disabled={busyKey === `reg-${t.tournamentId}`}
-                      onClick={() => handleRegisterTeam(t)}
+                      disabled={busyKey === `reg-${tour.tournamentId}`}
+                      onClick={() => handleRegisterTeam(tour)}
                     >
-                      {busyKey === `reg-${t.tournamentId}` ? 'Kaydediliyor...' : 'Turnuvaya Kaydet'}
+                      {busyKey === `reg-${tour.tournamentId}`
+                        ? t('Kaydediliyor...', 'Registering...')
+                        : t('Turnuvaya Kaydet', 'Register Team')}
                     </button>
                   </div>
                 </div>
@@ -615,31 +646,36 @@ export default function TournamentsAndPlayersTab({
               {stData.standings.length === 0 ? (
                 <EmptyState
                   icon={<TrophyIcon size={20} />}
-                  title="Henüz turnuva puan tablosu oluşmadı"
-                  description="Aşağıdan bir amatör takım kurup bu turnuvaya kayıt ettiğinizde puan tablosu burada canlı güncellenir."
+                  title={t('Henüz turnuva puan tablosu oluşmadı', 'No standings yet')}
+                  description={t(
+                    'Aşağıdan bir amatör takım kurup bu turnuvaya kayıt ettiğinizde puan tablosu burada canlı güncellenir.',
+                    'Create a club below and register it to see live tournament standings here.'
+                  )}
                 />
               ) : (
                 <div className="data-table-wrap">
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Grup</th>
-                        <th>Takım</th>
-                        <th className="text-right">O</th>
-                        <th className="text-right">G</th>
-                        <th className="text-right">B</th>
-                        <th className="text-right">M</th>
-                        <th className="text-right">AG</th>
-                        <th className="text-right">YG</th>
-                        <th className="text-right">AV</th>
-                        <th className="text-right">P</th>
+                        <th>{t('Grup', 'Group')}</th>
+                        <th>{t('Takım', 'Team')}</th>
+                        <th className="text-right">{t('O', 'P')}</th>
+                        <th className="text-right">{t('G', 'W')}</th>
+                        <th className="text-right">{t('B', 'D')}</th>
+                        <th className="text-right">{t('M', 'L')}</th>
+                        <th className="text-right">{t('AG', 'GF')}</th>
+                        <th className="text-right">{t('YG', 'GA')}</th>
+                        <th className="text-right">{t('AV', 'GD')}</th>
+                        <th className="text-right">{t('P', 'PTS')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {stData.standings.map((s, idx) => (
                         <tr key={s.teamId} className={idx === 0 ? 'row-leader' : ''}>
                           <td>
-                            <Badge variant="purple">Grup {s.groupCode || '-'}</Badge>
+                            <Badge variant="purple">
+                              {t('Grup', 'Group')} {s.groupCode || '-'}
+                            </Badge>
                           </td>
                           <td>
                             <strong>{toTrUpper(s.teamName)}</strong>{' '}
@@ -668,7 +704,7 @@ export default function TournamentsAndPlayersTab({
 
               {stData.topScorers.length > 0 && (
                 <div style={{ marginTop: '20px' }}>
-                  <span className="field-label">Gol Krallığı</span>
+                  <span className="field-label">{t('Gol Krallığı', 'Top Scorers')}</span>
                   <div className="scorers-grid">
                     {stData.topScorers.map((ts) => (
                       <Badge
@@ -677,8 +713,8 @@ export default function TournamentsAndPlayersTab({
                         icon={<StarIcon size={12} />}
                         className="tabular-nums"
                       >
-                        {ts.playerName} ({ts.preferredPosition}): {ts.tournamentGoals} Gol •{' '}
-                        {ts.tournamentAssists} Asist
+                        {ts.playerName} ({ts.preferredPosition}): {ts.tournamentGoals} {t('Gol', 'G')} •{' '}
+                        {ts.tournamentAssists} {t('Asist', 'A')}
                       </Badge>
                     ))}
                   </div>
@@ -688,7 +724,7 @@ export default function TournamentsAndPlayersTab({
               {(stData.fixtures || []).length > 0 && (
                 <div style={{ marginTop: '20px' }}>
                   <span className="field-label" style={{ display: 'block', marginBottom: '10px' }}>
-                    Fikstür &amp; Maç Sonuçları ({stData.fixtures.length})
+                    {t('Fikstür & Maç Sonuçları', 'Fixtures & Results')} ({stData.fixtures.length})
                   </span>
                   <div className="public-fixtures-grid">
                     {stData.fixtures.map((fx) => (
@@ -724,20 +760,23 @@ export default function TournamentsAndPlayersTab({
 
       {/* Section 2: Takımlar (ALWAYS visible) */}
       <SectionCard
-        title="Takımlar"
-        subtitle="Arkadaşlarınızla kalıcı halı saha kulübü kurun, kadro oluşturun ve turnuvalara katılın."
+        title={t('Takımlar', 'Teams')}
+        subtitle={t(
+          'Arkadaşlarınızla kalıcı halı saha kulübü kurun, kadro oluşturun ve turnuvalara katılın.',
+          'Create a permanent club with friends, build your roster, and compete in tournaments.'
+        )}
         icon={<ShieldIcon size={18} />}
         actions={
           <div className="section-actions">
             <Badge variant="neutral" className="tabular-nums">
-              {teams.length} Takım
+              {teams.length} {t('Takım', 'Teams')}
             </Badge>
             <button
               type="button"
               className="btn btn-primary btn-sm"
               onClick={() => {
                 if (!currentUser) {
-                  notify('error', 'Yeni takım kurmak için giriş yapmalısınız.');
+                  notify('error', t('Yeni takım kurmak için giriş yapmalısınız.', 'Please sign in to create a team.'));
                   onOpenAuth && onOpenAuth('login');
                   return;
                 }
@@ -745,7 +784,7 @@ export default function TournamentsAndPlayersTab({
               }}
             >
               <ShieldIcon size={15} />
-              <span>+ Yeni Takım Kur</span>
+              <span>{t('+ Yeni Takım Kur', '+ Create Team')}</span>
             </button>
           </div>
         }
@@ -753,9 +792,12 @@ export default function TournamentsAndPlayersTab({
         {teams.length === 0 ? (
           <EmptyState
             icon={<ShieldIcon size={22} />}
-            title="Henüz kayıtlı amatör takım yok"
-            description="Kendi halı saha kulübünüzü kurup arkadaşlarınızı kadroya ekleyebilir ve turnuvalara başvurabilirsiniz."
-            actionLabel="+ Yeni Takım Kur"
+            title={t('Henüz kayıtlı amatör takım yok', 'No amateur teams yet')}
+            description={t(
+              'Kendi halı saha kulübünüzü kurup arkadaşlarınızı kadroya ekleyebilir ve turnuvalara başvurabilirsiniz.',
+              'Create your own club, invite friends to the roster, and enter tournaments.'
+            )}
+            actionLabel={t('+ Yeni Takım Kur', '+ Create Team')}
             onAction={() => {
               if (!currentUser) {
                 onOpenAuth && onOpenAuth('login');
@@ -786,14 +828,16 @@ export default function TournamentsAndPlayersTab({
                           </span>
                         </h3>
                         <div className="club-meta">
-                          Kaptan: <strong>{tm.captainName}</strong> • {tm.homeDistrict}
+                          {t('Kaptan:', 'Captain:')} <strong>{tm.captainName}</strong> • {tm.homeDistrict}
                         </div>
                       </div>
                     </div>
 
                     <div className="club-head-badges tabular-nums">
                       <Badge variant="info">{tm.teamRating} OVR</Badge>
-                      <Badge variant="neutral">{tm.activeMembers} Oyuncu</Badge>
+                      <Badge variant="neutral">
+                        {tm.activeMembers} {t('Oyuncu', 'Players')}
+                      </Badge>
                     </div>
                   </div>
 
@@ -803,13 +847,13 @@ export default function TournamentsAndPlayersTab({
                         <span className="club-jersey-num tabular-nums">#{m.jerseyNumber}</span>
                         <span>{m.fullName}</span>
                         <Badge variant={m.squadRole === 'Captain' ? 'brand' : 'neutral'}>
-                          {getRoleTr(m.squadRole)}
+                          {getRoleLabel(m.squadRole, isEn)}
                         </Badge>
                         {isTeamCaptain && m.playerId !== tm.captainId && (
                           <button
                             type="button"
                             className="club-member-remove"
-                            title="Kadrodan çıkar"
+                            title={t('Kadrodan çıkar', 'Remove from roster')}
                             disabled={busyKey === `rem-member-${tm.teamId}-${m.playerId}`}
                             onClick={() => handleRemoveMemberFromTeam(tm.teamId, m.playerId)}
                           >
@@ -831,7 +875,7 @@ export default function TournamentsAndPlayersTab({
                         }}
                       >
                         <UserPlusIcon size={14} />
-                        <span>+ Arkadaş Ekle</span>
+                        <span>{t('+ Arkadaş Ekle', '+ Add Friend')}</span>
                       </button>
                     </div>
                   )}
@@ -844,20 +888,26 @@ export default function TournamentsAndPlayersTab({
 
       {/* Section 3: Haftanın Oyuncuları */}
       <SectionCard
-        title="Haftanın Oyuncuları"
-        subtitle="Son 7 günün maç performansları, MVP katkıları ve form puanlarına göre öne çıkan oyuncular."
+        title={t('Haftanın Oyuncuları', 'Players of the Week')}
+        subtitle={t(
+          'Son 7 günün maç performansları, MVP katkıları ve form puanlarına göre öne çıkan oyuncular.',
+          'Top performers based on the last 7 days of match ratings, MVP awards, and form index.'
+        )}
         icon={<StarIcon size={18} filled />}
         actions={
           <Badge variant="brand" className="tabular-nums">
-            Haftanın Kadrosu • Top {weeklyStars.length}
+            {t(`Haftanın Kadrosu • Top ${weeklyStars.length}`, `Team of the Week • Top ${weeklyStars.length}`)}
           </Badge>
         }
       >
         {weeklyStars.length === 0 ? (
           <EmptyState
             icon={<StarIcon size={22} />}
-            title="Henüz öne çıkan oyuncu yok"
-            description="Maçlar oynanıp tamamlandıkça haftanın en formda oyuncuları burada sergilenecektir."
+            title={t('Henüz öne çıkan oyuncu yok', 'No featured players yet')}
+            description={t(
+              'Maçlar oynanıp tamamlandıkça haftanın en formda oyuncuları burada sergilenecektir.',
+              'As matches are completed, the highest-rated players of the week will appear here.'
+            )}
           />
         ) : (
           <div className="potw-grid">
@@ -871,18 +921,21 @@ export default function TournamentsAndPlayersTab({
 
               const footLabel =
                 p.preferredFoot === 'Left'
-                  ? 'Sol Ayak'
+                  ? t('Sol Ayak', 'Left Foot')
                   : p.preferredFoot === 'Both'
-                  ? 'İki Ayak'
-                  : 'Sağ Ayak';
+                  ? t('İki Ayak', 'Both Feet')
+                  : t('Sağ Ayak', 'Right Foot');
 
               const isSelf = currentUser && currentUser.userId === p.playerId;
               const relStatus = relationsByUserId[p.playerId]?.relationStatus || 'None';
 
-              const rankLabel = idx === 0 ? '#1 Haftanın Yıldızı' : `#${idx + 1} Haftanın Kadrosu`;
+              const rankLabel =
+                idx === 0
+                  ? t('#1 Haftanın Yıldızı', '#1 Player of the Week')
+                  : t(`#${idx + 1} Haftanın Kadrosu`, `#${idx + 1} Team of the Week`);
               const perfBadgeText = hasWeekly
-                ? `${weeklyAvgRating ? `${weeklyAvgRating.toFixed(1)} Puan • ` : ''}${wk.weeklyGoals}G ${wk.weeklyAssists}A`
-                : `${p.overallRating} OVR • %${p.reliabilityScore} Güven`;
+                ? `${weeklyAvgRating ? `${weeklyAvgRating.toFixed(1)} ${t('Puan', 'Avg')} • ` : ''}${wk.weeklyGoals}G ${wk.weeklyAssists}A`
+                : `${p.overallRating} OVR • ${isEn ? `${p.reliabilityScore}% Rel.` : `%${p.reliabilityScore} Güven`}`;
 
               return (
                 <article
@@ -920,7 +973,8 @@ export default function TournamentsAndPlayersTab({
                         </div>
                         <div style={{ marginTop: '6px' }}>
                           <Badge variant={relVariant} dot className="tabular-nums">
-                            Güvenilirlik %{p.reliabilityScore}
+                            {t('Güvenilirlik', 'Reliability')}{' '}
+                            {isEn ? `${p.reliabilityScore}%` : `%${p.reliabilityScore}`}
                           </Badge>
                         </div>
                       </div>
@@ -931,20 +985,20 @@ export default function TournamentsAndPlayersTab({
                             {hasWeekly ? wk.weeklyMatches : p.matchesPlayed}
                           </div>
                           <div className="career-stat-lbl">
-                            {hasWeekly ? 'Bu Hafta' : 'Maç'}
+                            {hasWeekly ? t('Bu Hafta', 'This Week') : t('Maç', 'Matches')}
                           </div>
                         </div>
                         <div>
                           <div className="career-stat-val">
                             {hasWeekly ? wk.weeklyGoals : p.totalGoals}
                           </div>
-                          <div className="career-stat-lbl">Gol</div>
+                          <div className="career-stat-lbl">{t('Gol', 'Goals')}</div>
                         </div>
                         <div>
                           <div className="career-stat-val">
                             {hasWeekly ? wk.weeklyAssists : p.totalAssists}
                           </div>
-                          <div className="career-stat-lbl">Asist</div>
+                          <div className="career-stat-lbl">{t('Asist', 'Assists')}</div>
                         </div>
                         <div>
                           <div className="career-stat-val">
@@ -961,11 +1015,11 @@ export default function TournamentsAndPlayersTab({
                           onClick={() => setPreviewPlayer(p)}
                         >
                           <UserIcon size={14} />
-                          <span>Kartı Büyüt</span>
+                          <span>{t('Kartı Büyüt', 'Inspect Card')}</span>
                         </button>
 
                         {isSelf ? (
-                          <Badge variant="brand">Siz</Badge>
+                          <Badge variant="brand">{t('Siz', 'You')}</Badge>
                         ) : !currentUser ? (
                           <button
                             type="button"
@@ -973,14 +1027,14 @@ export default function TournamentsAndPlayersTab({
                             onClick={() => handleQuickFriendAction(p)}
                           >
                             <UserPlusIcon size={14} />
-                            <span>Arkadaş Ekle</span>
+                            <span>{t('Arkadaş Ekle', 'Add Friend')}</span>
                           </button>
                         ) : relStatus === 'Friends' ? (
                           <Badge variant="brand" icon={<CheckCircleIcon size={12} />}>
-                            Arkadaşsınız
+                            {t('Arkadaşsınız', 'Friends')}
                           </Badge>
                         ) : relStatus === 'Outgoing' ? (
-                          <Badge variant="neutral">İstek Gönderildi</Badge>
+                          <Badge variant="neutral">{t('İstek Gönderildi', 'Request Sent')}</Badge>
                         ) : (
                           <button
                             type="button"
@@ -990,7 +1044,9 @@ export default function TournamentsAndPlayersTab({
                           >
                             <UserPlusIcon size={14} />
                             <span>
-                              {relStatus === 'Incoming' ? 'İsteği Kabul Et' : 'Arkadaş Ekle'}
+                              {relStatus === 'Incoming'
+                                ? t('İsteği Kabul Et', 'Accept Request')
+                                : t('Arkadaş Ekle', 'Add Friend')}
                             </span>
                           </button>
                         )}
@@ -1010,21 +1066,24 @@ export default function TournamentsAndPlayersTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Yeni Turnuva Oluştur"
+          aria-label={t('Yeni Turnuva Oluştur', 'Create Tournament')}
           onClick={() => setTourModalOpen(false)}
         >
           <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">Yeni Turnuva Oluştur</h3>
+                <h3 className="section-title">{t('Yeni Turnuva Oluştur', 'Create New Tournament')}</h3>
                 <span className="section-subtitle">
-                  Halı saha sahipleri kendi tesisleri için, sistem yöneticisi tüm tesisler için turnuva kurabilir.
+                  {t(
+                    'Halı saha sahipleri kendi tesisleri için, sistem yöneticisi tüm tesisler için turnuva kurabilir.',
+                    'Facility owners can create tournaments for their venues; admins can create across all venues.'
+                  )}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setTourModalOpen(false)}
               >
                 <XIcon size={18} />
@@ -1034,14 +1093,14 @@ export default function TournamentsAndPlayersTab({
             <form onSubmit={handleCreateTournament} className="stack-form">
               <div className="field-group">
                 <label htmlFor="tour-name" className="field-label">
-                  Turnuva Adı
+                  {t('Turnuva Adı', 'Tournament Name')}
                 </label>
                 <input
                   id="tour-name"
                   type="text"
                   className="input"
                   required
-                  placeholder="Örn. Buca Sonbahar Kupası 2026"
+                  placeholder={t('Örn. Buca Sonbahar Kupası 2026', 'e.g. Buca Autumn Cup 2026')}
                   value={tourForm.tournamentName}
                   onChange={(e) =>
                     setTourForm((prev) => ({ ...prev, tournamentName: e.target.value }))
@@ -1051,7 +1110,7 @@ export default function TournamentsAndPlayersTab({
 
               <div className="field-group">
                 <label htmlFor="tour-facility" className="field-label">
-                  Ev Sahibi Halı Saha Tesisi
+                  {t('Ev Sahibi Halı Saha Tesisi', 'Host Turf Facility')}
                 </label>
                 <select
                   id="tour-facility"
@@ -1072,7 +1131,7 @@ export default function TournamentsAndPlayersTab({
               <div className="form-grid-3">
                 <div className="field-group">
                   <label htmlFor="tour-format" className="field-label">
-                    Turnuva Tipi
+                    {t('Turnuva Tipi', 'Tournament Type')}
                   </label>
                   <select
                     id="tour-format"
@@ -1082,14 +1141,14 @@ export default function TournamentsAndPlayersTab({
                       setTourForm((prev) => ({ ...prev, formatType: e.target.value }))
                     }
                   >
-                    <option value="Group_Knockout">Grup + Eleme</option>
-                    <option value="Knockout">Tek Eleme</option>
+                    <option value="Group_Knockout">{t('Grup + Eleme', 'Group + Knockout')}</option>
+                    <option value="Knockout">{t('Tek Eleme', 'Single Knockout')}</option>
                   </select>
                 </div>
 
                 <div className="field-group">
                   <label htmlFor="tour-match-fmt" className="field-label">
-                    Maç Formatı
+                    {t('Maç Formatı', 'Match Format')}
                   </label>
                   <select
                     id="tour-match-fmt"
@@ -1107,7 +1166,7 @@ export default function TournamentsAndPlayersTab({
 
                 <div className="field-group">
                   <label htmlFor="tour-max-teams" className="field-label">
-                    Maks. Takım
+                    {t('Maks. Takım', 'Max Teams')}
                   </label>
                   <select
                     id="tour-max-teams"
@@ -1117,10 +1176,10 @@ export default function TournamentsAndPlayersTab({
                       setTourForm((prev) => ({ ...prev, maxTeams: Number(e.target.value) }))
                     }
                   >
-                    <option value={4}>4 Takım</option>
-                    <option value={8}>8 Takım</option>
-                    <option value={16}>16 Takım</option>
-                    <option value={32}>32 Takım</option>
+                    <option value={4}>4 {t('Takım', 'Teams')}</option>
+                    <option value={8}>8 {t('Takım', 'Teams')}</option>
+                    <option value={16}>16 {t('Takım', 'Teams')}</option>
+                    <option value={32}>32 {t('Takım', 'Teams')}</option>
                   </select>
                 </div>
               </div>
@@ -1128,7 +1187,7 @@ export default function TournamentsAndPlayersTab({
               <div className="form-grid-3">
                 <div className="field-group">
                   <label htmlFor="tour-min-roster" className="field-label">
-                    Min. Kadro
+                    {t('Min. Kadro', 'Min Roster')}
                   </label>
                   <input
                     id="tour-min-roster"
@@ -1147,7 +1206,7 @@ export default function TournamentsAndPlayersTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="tour-max-roster" className="field-label">
-                    Maks. Kadro
+                    {t('Maks. Kadro', 'Max Roster')}
                   </label>
                   <input
                     id="tour-max-roster"
@@ -1166,7 +1225,7 @@ export default function TournamentsAndPlayersTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="tour-fee" className="field-label">
-                    Katılım Ücreti (₺)
+                    {t('Katılım Ücreti (₺)', 'Entry Fee (₺)')}
                   </label>
                   <input
                     id="tour-fee"
@@ -1185,7 +1244,7 @@ export default function TournamentsAndPlayersTab({
               <div className="form-grid-2">
                 <div className="field-group">
                   <label htmlFor="tour-start" className="field-label">
-                    Başlangıç Tarihi
+                    {t('Başlangıç Tarihi', 'Start Date')}
                   </label>
                   <input
                     id="tour-start"
@@ -1199,7 +1258,7 @@ export default function TournamentsAndPlayersTab({
                 </div>
                 <div className="field-group">
                   <label htmlFor="tour-end" className="field-label">
-                    Bitiş Tarihi
+                    {t('Bitiş Tarihi', 'End Date')}
                   </label>
                   <input
                     id="tour-end"
@@ -1221,8 +1280,8 @@ export default function TournamentsAndPlayersTab({
                 <TrophyIcon size={16} />
                 <span>
                   {busyKey === 'create-tournament'
-                    ? 'Oluşturuluyor...'
-                    : 'Turnuvayı Yayınla'}
+                    ? t('Oluşturuluyor...', 'Creating...')
+                    : t('Turnuvayı Yayınla', 'Publish Tournament')}
                 </span>
               </button>
             </form>
@@ -1236,21 +1295,24 @@ export default function TournamentsAndPlayersTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Yeni Takım Kur"
+          aria-label={t('Yeni Takım Kur', 'Create Team')}
           onClick={() => setTeamModalOpen(false)}
         >
           <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">Yeni Amatör Takım Kur</h3>
+                <h3 className="section-title">{t('Yeni Amatör Takım Kur', 'Create New Amateur Club')}</h3>
                 <span className="section-subtitle">
-                  Kulübünüzün adını, forma rengini belirleyin ve arkadaşlarınızı kadroya davet edin.
+                  {t(
+                    'Kulübünüzün adını, forma rengini belirleyin ve arkadaşlarınızı kadroya davet edin.',
+                    'Choose your club name and jersey color, then invite friends into the squad.'
+                  )}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setTeamModalOpen(false)}
               >
                 <XIcon size={18} />
@@ -1261,14 +1323,14 @@ export default function TournamentsAndPlayersTab({
               <div className="form-grid-2">
                 <div className="field-group">
                   <label htmlFor="club-name" className="field-label">
-                    Takım Adı
+                    {t('Takım Adı', 'Team Name')}
                   </label>
                   <input
                     id="club-name"
                     type="text"
                     className="input input-uppercase"
                     required
-                    placeholder="ÖRN. BUCA YILDIZLARI SK"
+                    placeholder={t('ÖRN. BUCA YILDIZLARI SK', 'E.G. BUCA STARS FC')}
                     value={teamForm.teamName}
                     onChange={(e) =>
                       setTeamForm((prev) => ({
@@ -1281,14 +1343,14 @@ export default function TournamentsAndPlayersTab({
 
                 <div className="field-group">
                   <label htmlFor="club-abbr" className="field-label">
-                    Kısaltma (2–10 Harf)
+                    {t('Kısaltma (2–10 Harf)', 'Abbreviation (2–10 chars)')}
                   </label>
                   <input
                     id="club-abbr"
                     type="text"
                     className="input font-mono input-uppercase"
                     maxLength={10}
-                    placeholder="ÖRN. BYS"
+                    placeholder={t('ÖRN. BYS', 'E.G. BSF')}
                     value={teamForm.abbreviation}
                     onChange={(e) =>
                       setTeamForm((prev) => ({
@@ -1302,9 +1364,9 @@ export default function TournamentsAndPlayersTab({
 
               <div className="form-grid-2">
                 <div className="field-group">
-                  <span className="field-label">Forma Rengi</span>
+                  <span className="field-label">{t('Forma Rengi', 'Jersey Color')}</span>
                   <div className="swatch-picker-row">
-                    {JERSEY_SWATCHES.map((sw) => (
+                    {jerseySwatches.map((sw) => (
                       <button
                         key={sw.color}
                         type="button"
@@ -1327,7 +1389,7 @@ export default function TournamentsAndPlayersTab({
 
                 <div className="field-group">
                   <label htmlFor="club-district" className="field-label">
-                    Bölge / Semt
+                    {t('Bölge / Semt', 'Home District')}
                   </label>
                   <input
                     id="club-district"
@@ -1343,11 +1405,15 @@ export default function TournamentsAndPlayersTab({
 
               <div className="field-group">
                 <span className="field-label">
-                  Kadronuza Arkadaş Ekleyin ({teamForm.memberPlayerIds.length} Seçili)
+                  {t('Kadronuza Arkadaş Ekleyin', 'Add Friends to Roster')} ({teamForm.memberPlayerIds.length}{' '}
+                  {t('Seçili', 'Selected')})
                 </span>
                 {friends.length === 0 ? (
                   <div className="rating-readonly-note">
-                    Henüz ekli arkadaşınız yok. Takımı kurduktan sonra kaptan olarak dilediğiniz zaman üye ekleyebilirsiniz.
+                    {t(
+                      'Henüz ekli arkadaşınız yok. Takımı kurduktan sonra kaptan olarak dilediğiniz zaman üye ekleyebilirsiniz.',
+                      'No friends added yet. You can invite teammates anytime after creating the club.'
+                    )}
                   </div>
                 ) : (
                   <div className="friends-check-list">
@@ -1380,7 +1446,7 @@ export default function TournamentsAndPlayersTab({
                 disabled={busyKey === 'create-team'}
               >
                 <ShieldIcon size={16} />
-                <span>{busyKey === 'create-team' ? 'Kuruluyor...' : 'Takımı Kur'}</span>
+                <span>{busyKey === 'create-team' ? t('Kuruluyor...', 'Creating...') : t('Takımı Kur', 'Create Team')}</span>
               </button>
             </form>
           </div>
@@ -1393,21 +1459,26 @@ export default function TournamentsAndPlayersTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Kulübe Arkadaş Ekle"
+          aria-label={t('Kulübe Arkadaş Ekle', 'Add Friend to Club')}
           onClick={() => setAddMemberTeam(null)}
         >
           <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">{toTrUpper(addMemberTeam.teamName)} • Üye Ekle</h3>
+                <h3 className="section-title">
+                  {toTrUpper(addMemberTeam.teamName)} • {t('Üye Ekle', 'Add Member')}
+                </h3>
                 <span className="section-subtitle">
-                  Arkadaş listenizden kulübünüze yeni oyuncu dahil edin.
+                  {t(
+                    'Arkadaş listenizden kulübünüze yeni oyuncu dahil edin.',
+                    'Add a player from your friends list into your club roster.'
+                  )}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setAddMemberTeam(null)}
               >
                 <XIcon size={18} />
@@ -1417,14 +1488,17 @@ export default function TournamentsAndPlayersTab({
             {addableFriendsForModal.length === 0 ? (
               <EmptyState
                 icon={<UsersIcon size={20} />}
-                title="Eklenebilecek arkadaş bulunamadı"
-                description="Tüm arkadaşlarınız zaten kadroda olabilir veya henüz Oyuncu Rehberinden arkadaş eklememiş olabilirsiniz."
+                title={t('Eklenebilecek arkadaş bulunamadı', 'No eligible friends found')}
+                description={t(
+                  'Tüm arkadaşlarınız zaten kadroda olabilir veya henüz arkadaş eklememiş olabilirsiniz.',
+                  'All your friends may already be in the roster, or add more friends first.'
+                )}
               />
             ) : (
               <form onSubmit={handleAddMemberToTeam} className="stack-form">
                 <div className="field-group">
                   <label htmlFor="add-member-friend" className="field-label">
-                    Arkadaş Seçin
+                    {t('Arkadaş Seçin', 'Select Friend')}
                   </label>
                   <select
                     id="add-member-friend"
@@ -1433,7 +1507,7 @@ export default function TournamentsAndPlayersTab({
                     value={selectedFriendToAdd}
                     onChange={(e) => setSelectedFriendToAdd(e.target.value)}
                   >
-                    <option value="">-- Oyuncu Seçin --</option>
+                    <option value="">{t('-- Oyuncu Seçin --', '-- Select Player --')}</option>
                     {addableFriendsForModal.map((fr) => (
                       <option key={fr.userId} value={fr.userId}>
                         {fr.fullName} ({fr.cardPosition || fr.preferredPosition} • {fr.overallRating}{' '}
@@ -1445,7 +1519,7 @@ export default function TournamentsAndPlayersTab({
 
                 <div className="field-group">
                   <label htmlFor="add-member-role" className="field-label">
-                    Kadro Rolü
+                    {t('Kadro Rolü', 'Squad Role')}
                   </label>
                   <select
                     id="add-member-role"
@@ -1453,8 +1527,8 @@ export default function TournamentsAndPlayersTab({
                     value={selectedSquadRole}
                     onChange={(e) => setSelectedSquadRole(e.target.value)}
                   >
-                    <option value="Starter">İlk 11 (Starter)</option>
-                    <option value="Substitute">Yedek (Substitute)</option>
+                    <option value="Starter">{t('İlk 11 (Starter)', 'Starter')}</option>
+                    <option value="Substitute">{t('Yedek (Substitute)', 'Substitute')}</option>
                   </select>
                 </div>
 
@@ -1464,7 +1538,7 @@ export default function TournamentsAndPlayersTab({
                   disabled={busyKey === `add-member-${addMemberTeam.teamId}`}
                 >
                   <UserPlusIcon size={15} />
-                  <span>Kulübe Ekle</span>
+                  <span>{t('Kulübe Ekle', 'Add to Club')}</span>
                 </button>
               </form>
             )}
@@ -1478,7 +1552,7 @@ export default function TournamentsAndPlayersTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Oyuncu FIFA Kartı"
+          aria-label={t('Oyuncu FIFA Kartı', 'Player FIFA Card')}
           onClick={() => setPreviewPlayer(null)}
         >
           <div
@@ -1489,13 +1563,14 @@ export default function TournamentsAndPlayersTab({
               <div>
                 <h3 className="section-title">{previewPlayer.fullName}</h3>
                 <span className="section-subtitle">
-                  {previewPlayer.district} • Güvenilirlik %{previewPlayer.reliabilityScore}
+                  {previewPlayer.district} • {t('Güvenilirlik', 'Reliability')}{' '}
+                  {isEn ? `${previewPlayer.reliabilityScore}%` : `%${previewPlayer.reliabilityScore}`}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setPreviewPlayer(null)}
               >
                 <XIcon size={18} />
@@ -1508,15 +1583,15 @@ export default function TournamentsAndPlayersTab({
               <div className="fut-preview-stats tabular-nums">
                 <div className="player-mini-stats">
                   <div>
-                    <small>MAÇ</small>
+                    <small>{t('MAÇ', 'MATCHES')}</small>
                     <strong>{previewPlayer.matchesPlayed}</strong>
                   </div>
                   <div>
-                    <small>GOL</small>
+                    <small>{t('GOL', 'GOALS')}</small>
                     <strong>{previewPlayer.totalGoals}</strong>
                   </div>
                   <div>
-                    <small>ASİST</small>
+                    <small>{t('ASİST', 'ASSISTS')}</small>
                     <strong>{previewPlayer.totalAssists}</strong>
                   </div>
                   <div>
@@ -1526,14 +1601,14 @@ export default function TournamentsAndPlayersTab({
                 </div>
 
                 <div className="merc-preview-note">
-                  <strong>Pozisyon:</strong> {previewPlayer.preferredPosition}
+                  <strong>{t('Pozisyon:', 'Position:')}</strong> {previewPlayer.preferredPosition}
                   {previewPlayer.secondaryPosition ? ` / ${previewPlayer.secondaryPosition}` : ''} •{' '}
-                  <strong>Ayak:</strong>{' '}
+                  <strong>{t('Ayak:', 'Foot:')}</strong>{' '}
                   {previewPlayer.preferredFoot === 'Left'
-                    ? 'Sol'
+                    ? t('Sol', 'Left')
                     : previewPlayer.preferredFoot === 'Both'
-                    ? 'İki Ayak'
-                    : 'Sağ'}
+                    ? t('İki Ayak', 'Both')
+                    : t('Sağ', 'Right')}
                 </div>
               </div>
             </div>

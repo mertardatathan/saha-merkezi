@@ -25,6 +25,7 @@ import {
   ZapIcon,
 } from './Icons';
 import { Badge, EmptyState, SectionCard, SkeletonGrid } from './ui/Primitives';
+import { useI18n } from '../i18n/I18nContext';
 
 function addDaysIso(isoDate, deltaDays) {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -89,18 +90,39 @@ function resolveFacilityImage(fac) {
   return '/halisaha-bg.jpg';
 }
 
-function getFacilityAmenities(fac) {
+function getFacilityAmenities(fac, t) {
   return [
-    { key: 'hasParking', label: 'Ücretsiz Otopark', active: fac.hasParking },
-    { key: 'hasShowers', label: 'Sıcak Duş & Soyunma', active: fac.hasShowers },
-    { key: 'hasCafeteria', label: 'Kafeterya & Teras', active: fac.hasCafeteria },
-    { key: 'hasLighting', label: 'LED Projektör', active: fac.hasLighting },
-    { key: 'hasCameraSystem', label: 'HD Maç Kamerası', active: fac.hasCameraSystem },
-    { key: 'hasEquipmentRental', label: 'Yelek & Top', active: fac.hasEquipmentRental },
-    { key: 'hasShoeRental', label: 'Krampon Kiralama', active: fac.hasShoeRental },
-    { key: 'hasWifi', label: 'Ücretsiz Wi-Fi', active: fac.hasWifi },
-    { key: 'hasTribune', label: 'Seyirci Tribünü', active: fac.hasTribune },
+    { key: 'hasParking', label: t('Ücretsiz Otopark', 'Free Parking'), active: fac.hasParking },
+    { key: 'hasShowers', label: t('Sıcak Duş & Soyunma', 'Hot Showers & Lockers'), active: fac.hasShowers },
+    { key: 'hasCafeteria', label: t('Kafeterya & Teras', 'Cafe & Lounge'), active: fac.hasCafeteria },
+    { key: 'hasLighting', label: t('LED Projektör', 'LED Floodlights'), active: fac.hasLighting },
+    { key: 'hasCameraSystem', label: t('HD Maç Kamerası', 'HD Match Camera'), active: fac.hasCameraSystem },
+    { key: 'hasEquipmentRental', label: t('Yelek & Top', 'Bibs & Ball'), active: fac.hasEquipmentRental },
+    { key: 'hasShoeRental', label: t('Krampon Kiralama', 'Boot Rental'), active: fac.hasShoeRental },
+    { key: 'hasWifi', label: t('Ücretsiz Wi-Fi', 'Free Wi-Fi'), active: fac.hasWifi },
+    { key: 'hasTribune', label: t('Seyirci Tribünü', 'Spectator Stands'), active: fac.hasTribune },
   ];
+}
+
+function localizeDayName(name, isEn) {
+  if (!isEn) return name;
+  const map = {
+    Pazartesi: 'Monday',
+    Salı: 'Tuesday',
+    Çarşamba: 'Wednesday',
+    Perşembe: 'Thursday',
+    Cuma: 'Friday',
+    Cumartesi: 'Saturday',
+    Pazar: 'Sunday',
+    Pzt: 'Mon',
+    Sal: 'Tue',
+    Çar: 'Wed',
+    Per: 'Thu',
+    Cum: 'Fri',
+    Cmt: 'Sat',
+    Paz: 'Sun',
+  };
+  return map[name] || name;
 }
 
 export default function PitchBookingTab({
@@ -112,6 +134,7 @@ export default function PitchBookingTab({
   notify,
   onDataChanged,
 }) {
+  const { isEn, t } = useI18n();
   // List state
   const [facilities, setFacilities] = useState([]);
   const [reservations, setReservations] = useState([]);
@@ -205,11 +228,11 @@ export default function PitchBookingTab({
 
   const openSlotBookingModal = (slot, dayMeta) => {
     if (isSlotInPast(slot)) {
-      notify('error', 'Geçmiş tarih veya saate halı saha rezervasyonu yapılamaz.');
+      notify('error', t('Geçmiş tarih veya saate halı saha rezervasyonu yapılamaz.', 'Cannot book a pitch slot in the past.'));
       return;
     }
     if (!currentUser) {
-      notify('error', 'Rezervasyon yapabilmek için önce giriş yapmalısınız.');
+      notify('error', t('Rezervasyon yapabilmek için önce giriş yapmalısınız.', 'Please sign in to make a reservation.'));
       onRequireAuth();
       return;
     }
@@ -233,7 +256,10 @@ export default function PitchBookingTab({
       });
       notify(
         'success',
-        `Rezervasyon #${res.reservationId} onaylandı (${bookingSlot.dayMeta.dayName} ${bookingSlot.startTime}–${bookingSlot.endTime}).`
+        t(
+          `Rezervasyon #${res.reservationId} onaylandı (${bookingSlot.dayMeta.dayName} ${bookingSlot.startTime}–${bookingSlot.endTime}).`,
+          `Reservation #${res.reservationId} confirmed (${localizeDayName(bookingSlot.dayMeta.dayName, true)} ${bookingSlot.startTime}–${bookingSlot.endTime}).`
+        )
       );
       if (res.matchId && res.inviteCode) {
         setRecentInvite({
@@ -256,14 +282,17 @@ export default function PitchBookingTab({
   const handleCancelReservation = async (reservationId) => {
     if (
       !window.confirm(
-        'Bu rezervasyonu iptal etmek istediğinize emin misiniz? İlgili maç ve açık oyuncu ilanları da iptal edilecektir.'
+        t(
+          'Bu rezervasyonu iptal etmek istediğinize emin misiniz? İlgili maç ve açık oyuncu ilanları da iptal edilecektir.',
+          'Are you sure you want to cancel this reservation? The linked match and open player listings will also be cancelled.'
+        )
       )
     ) {
       return;
     }
     try {
       await api.cancelReservation(reservationId);
-      notify('success', `Rezervasyon #${reservationId} iptal edildi.`);
+      notify('success', t(`Rezervasyon #${reservationId} iptal edildi.`, `Reservation #${reservationId} cancelled.`));
       if (selectedFacilityId) {
         await loadFacilityView(selectedFacilityId, weekStart);
       }
@@ -276,11 +305,11 @@ export default function PitchBookingTab({
 
   const handleJoinWaitlist = async (slot) => {
     if (isSlotInPast(slot)) {
-      notify('error', 'Geçmiş tarih veya saat dilimi için yedek sıraya katılamazsınız.');
+      notify('error', t('Geçmiş tarih veya saat dilimi için yedek sıraya katılamazsınız.', 'Cannot join the waitlist for a past slot.'));
       return;
     }
     if (!currentUser) {
-      notify('error', 'Yedek sıraya katılmak için giriş yapmalısınız.');
+      notify('error', t('Yedek sıraya katılmak için giriş yapmalısınız.', 'Please sign in to join the waitlist.'));
       onRequireAuth();
       return;
     }
@@ -291,7 +320,13 @@ export default function PitchBookingTab({
         targetDate: slot.targetDate,
         captainId: currentUser.userId,
       });
-      notify('success', `Yedek listesine #${res.queuePosition}. sıradan eklendiniz.`);
+      notify(
+        'success',
+        t(
+          `Yedek listesine #${res.queuePosition}. sıradan eklendiniz.`,
+          `Joined waitlist at position #${res.queuePosition}.`
+        )
+      );
       await loadFacilityView(selectedFacilityId, weekStart);
     } catch (err) {
       notify('error', err.message);
@@ -313,7 +348,7 @@ export default function PitchBookingTab({
         cleanlinessScore: Number(cleanScore),
         comment: reviewComment,
       });
-      notify('success', 'Tesis değerlendirmeniz yayınlandı.');
+      notify('success', t('Tesis değerlendirmeniz yayınlandı.', 'Your facility review has been published.'));
       setReviewComment('');
       await Promise.all([loadFacilityView(selectedFacilityId, weekStart), loadList()]);
     } catch (err) {
@@ -326,7 +361,7 @@ export default function PitchBookingTab({
   const handleDeleteReview = async (reviewId) => {
     try {
       await api.deleteFacilityReview(selectedFacilityId, reviewId);
-      notify('success', 'Yorum kaldırıldı.');
+      notify('success', t('Yorum kaldırıldı.', 'Review deleted.'));
       await Promise.all([loadFacilityView(selectedFacilityId, weekStart), loadList()]);
     } catch (err) {
       notify('error', err.message);
@@ -385,7 +420,7 @@ export default function PitchBookingTab({
             onClick={() => onSelectFacility(null)}
           >
             <ArrowLeftIcon size={15} />
-            <span>Tüm Halı Sahalara Dön</span>
+            <span>{t('Tüm Halı Sahalara Dön', 'Back to All Pitches')}</span>
           </button>
         </div>
 
@@ -395,7 +430,10 @@ export default function PitchBookingTab({
               <CheckCircleIcon size={18} />
               <div>
                 <strong>
-                  Rezervasyon onaylandı! Arkadaşlarını kadro havuzuna çağırmak için davet linkini paylaş:
+                  {t(
+                    'Rezervasyon onaylandı! Arkadaşlarını kadro havuzuna çağırmak için davet linkini paylaş:',
+                    'Reservation confirmed! Share the invite link to bring friends into your squad pool:'
+                  )}
                 </strong>
                 <div className="section-subtitle">
                   {recentInvite.facilityName} • {recentInvite.dateLabel}
@@ -410,14 +448,14 @@ export default function PitchBookingTab({
                   const link = `${window.location.origin}/?tab=matches&match=${recentInvite.matchId}&invite=${encodeURIComponent(recentInvite.inviteCode)}`;
                   try {
                     await navigator.clipboard.writeText(link);
-                    notify('success', 'Maç davet linki panoya kopyalandı!');
+                    notify('success', t('Maç davet linki panoya kopyalandı!', 'Match invite link copied!'));
                   } catch {
                     notify('error', link);
                   }
                 }}
               >
                 <CopyIcon size={14} />
-                <span>Maç Linkini Kopyala</span>
+                <span>{t('Maç Linkini Kopyala', 'Copy Match Link')}</span>
               </button>
               {onOpenMatch && (
                 <button
@@ -426,13 +464,13 @@ export default function PitchBookingTab({
                   onClick={() => onOpenMatch(recentInvite.matchId, recentInvite.inviteCode)}
                 >
                   <PitchIcon size={14} />
-                  <span>Kadro Havuzuna Git</span>
+                  <span>{t('Kadro Havuzuna Git', 'Open Squad Board')}</span>
                 </button>
               )}
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setRecentInvite(null)}
               >
                 <XIcon size={16} />
@@ -451,7 +489,7 @@ export default function PitchBookingTab({
                 <div className="facility-detail-cover-wrap">
                   <img
                     src={resolveFacilityImage(fac)}
-                    alt={`${fac.facilityName} halı saha görünümü`}
+                    alt={`${fac.facilityName}`}
                     className="facility-detail-cover-img"
                   />
                 </div>
@@ -471,10 +509,10 @@ export default function PitchBookingTab({
                   <div className="rating-pill-box">
                     <StarIcon size={18} filled />
                     <span className="rating-pill-score tabular-nums">
-                      {fac.reviewCount > 0 ? Number(fac.avgRating).toFixed(1) : 'Yeni'}
+                      {fac.reviewCount > 0 ? Number(fac.avgRating).toFixed(1) : t('Yeni', 'New')}
                     </span>
                     <span className="rating-pill-count tabular-nums">
-                      ({fac.reviewCount} yorum)
+                      ({fac.reviewCount} {t('yorum', 'reviews')})
                     </span>
                   </div>
                 </div>
@@ -482,9 +520,9 @@ export default function PitchBookingTab({
                 <p className="facility-detail-desc">{fac.description}</p>
 
                 <div className="facility-subsection">
-                  <h3 className="subsection-heading">Tesis Özellikleri &amp; Olanaklar</h3>
+                  <h3 className="subsection-heading">{t('Tesis Özellikleri & Olanaklar', 'Facility Features & Amenities')}</h3>
                   <div className="amenities-feature-grid">
-                    {getFacilityAmenities(fac).map((am) => (
+                    {getFacilityAmenities(fac, t).map((am) => (
                       <div
                         key={am.key}
                         className={`amenity-chip ${am.active ? 'amenity-chip--active' : 'amenity-chip--off'}`}
@@ -497,25 +535,29 @@ export default function PitchBookingTab({
                 </div>
 
                 <div className="facility-subsection">
-                  <h3 className="subsection-heading">Tesisteki Sahalar ({pitches.length})</h3>
+                  <h3 className="subsection-heading">
+                    {t('Tesisteki Sahalar', 'Pitches at This Venue')} ({pitches.length})
+                  </h3>
                   <div className="pitch-mini-grid">
                     {pitches.map((p) => (
                       <div key={p.pitchId} className="pitch-mini-card">
                         <div className="pitch-mini-head">
                           <strong>{p.pitchName}</strong>
                           <Badge variant={p.isIndoor ? 'neutral' : 'neutral'}>
-                            {p.isIndoor ? 'Kapalı Saha' : 'Açık Saha'}
+                            {p.isIndoor ? t('Kapalı Saha', 'Indoor Pitch') : t('Açık Saha', 'Outdoor Pitch')}
                           </Badge>
                         </div>
                         <div className="pitch-mini-meta tabular-nums">
-                          <span>{p.capacityFormat} ({p.maxPlayers} Kişilik)</span>
+                          <span>
+                            {p.capacityFormat} ({p.maxPlayers} {t('Kişilik', 'Players')})
+                          </span>
                           <span>•</span>
                           <span>{p.surfaceType}</span>
                         </div>
                         <div className="pitch-mini-price tabular-nums">
                           {p.hasPrimeTime ? (
                             <>
-                              Standart: <strong>{formatTl(p.baseHourlyPrice)}</strong> • Prime (
+                              {t('Standart:', 'Standard:')} <strong>{formatTl(p.baseHourlyPrice)}</strong> • Prime (
                               {p.primeStartTime || '19:00'}+):{' '}
                               <strong>
                                 {formatTl(p.primeHourlyPrice ?? Math.round(p.baseHourlyPrice * 1.25))}
@@ -523,8 +565,8 @@ export default function PitchBookingTab({
                             </>
                           ) : (
                             <>
-                              Sabit Tarife: <strong>{formatTl(p.baseHourlyPrice)}</strong> •{' '}
-                              <span>Prime Time Yok</span>
+                              {t('Sabit Tarife:', 'Flat Rate:')} <strong>{formatTl(p.baseHourlyPrice)}</strong> •{' '}
+                              <span>{t('Prime Time Yok', 'No Prime Time')}</span>
                             </>
                           )}
                         </div>
@@ -536,21 +578,21 @@ export default function PitchBookingTab({
 
               <aside className="section-card" style={{ marginBottom: 0 }}>
                 <h3 className="section-title" style={{ marginBottom: '12px' }}>
-                  İletişim &amp; Konum Bilgileri
+                  {t('İletişim & Konum Bilgileri', 'Contact & Location')}
                 </h3>
 
                 <div className="contact-info-list">
                   <div className="contact-row">
                     <MapPinIcon size={16} />
                     <div>
-                      <span className="contact-label">Adres</span>
+                      <span className="contact-label">{t('Adres', 'Address')}</span>
                       <div className="contact-val">{fac.address}</div>
                     </div>
                   </div>
                   <div className="contact-row">
                     <PhoneIcon size={16} />
                     <div>
-                      <span className="contact-label">Rezervasyon Telefonu</span>
+                      <span className="contact-label">{t('Rezervasyon Telefonu', 'Booking Phone')}</span>
                       <a
                         href={`tel:${fac.contactPhone.replace(/\s+/g, '')}`}
                         className="contact-phone-link tabular-nums"
@@ -562,8 +604,10 @@ export default function PitchBookingTab({
                   <div className="contact-row">
                     <ClockIcon size={16} />
                     <div>
-                      <span className="contact-label">Çalışma Saatleri</span>
-                      <div className="contact-val tabular-nums">Her gün {fac.openingHours}</div>
+                      <span className="contact-label">{t('Çalışma Saatleri', 'Opening Hours')}</span>
+                      <div className="contact-val tabular-nums">
+                        {t('Her gün', 'Daily')} {fac.openingHours}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -571,7 +615,7 @@ export default function PitchBookingTab({
                 {embedMapUrl && (
                   <div className="map-frame-wrap">
                     <iframe
-                      title={`${fac.facilityName} Harita Konumu`}
+                      title={`${fac.facilityName} Map`}
                       src={embedMapUrl}
                       className="map-embed-frame"
                       loading="lazy"
@@ -587,7 +631,7 @@ export default function PitchBookingTab({
                     rel="noopener noreferrer"
                     className="btn btn-primary btn-full"
                   >
-                    <span>Google Sayfasında Gör &amp; Yorumları İncele</span>
+                    <span>{t('Google Sayfasında Gör & Yorumları İncele', 'View on Google Maps & Reviews')}</span>
                     <ExternalLinkIcon size={15} />
                   </a>
                   <a
@@ -597,7 +641,7 @@ export default function PitchBookingTab({
                     className="btn btn-outline btn-full"
                   >
                     <NavigationIcon size={15} />
-                    <span>Google Haritalar ile Yol Tarifi Al</span>
+                    <span>{t('Google Haritalar ile Yol Tarifi Al', 'Get Directions in Google Maps')}</span>
                   </a>
                 </div>
               </aside>
@@ -605,8 +649,11 @@ export default function PitchBookingTab({
 
             {/* Weekly Availability Calendar & Slot Booking */}
             <SectionCard
-              title="Haftalık Saha Doluluk Takvimi & Anında Rezervasyon"
-              subtitle="Hangi gün ve saatin müsait olduğunu inceleyin; yeşil saat dilimine tıklayarak rezervasyonunuzu tamamlayın."
+              title={t('Haftalık Saha Doluluk Takvimi & Anında Rezervasyon', 'Weekly Pitch Availability & Instant Booking')}
+              subtitle={t(
+                'Hangi gün ve saatin müsait olduğunu inceleyin; yeşil saat dilimine tıklayarak rezervasyonunuzu tamamlayın.',
+                'Browse real-time availability by day and hour; click any green slot to book immediately.'
+              )}
               icon={<CalendarIcon size={18} />}
               actions={
                 <div className="week-nav-group">
@@ -616,21 +663,21 @@ export default function PitchBookingTab({
                     onClick={() => setWeekStart((w) => addDaysIso(w, -7))}
                   >
                     <ChevronLeftIcon size={15} />
-                    <span>Önceki Hafta</span>
+                    <span>{t('Önceki Hafta', 'Prev Week')}</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
                     onClick={() => setWeekStart(getCurrentMondayIso())}
                   >
-                    Bu Hafta
+                    {t('Bu Hafta', 'This Week')}
                   </button>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
                     onClick={() => setWeekStart((w) => addDaysIso(w, 7))}
                   >
-                    <span>Sonraki Hafta</span>
+                    <span>{t('Sonraki Hafta', 'Next Week')}</span>
                     <ChevronRightIcon size={15} />
                   </button>
                 </div>
@@ -638,7 +685,7 @@ export default function PitchBookingTab({
             >
               {/* Pitch Switcher Tabs */}
               <div className="pitch-selector-bar">
-                <div className="pitch-tabs" role="tablist" aria-label="Saha seçimi">
+                <div className="pitch-tabs" role="tablist" aria-label={t('Saha seçimi', 'Select pitch')}>
                   {pitches.map((p) => (
                     <button
                       key={p.pitchId}
@@ -659,16 +706,16 @@ export default function PitchBookingTab({
 
                 <div className="calendar-legend">
                   <span className="legend-item">
-                    <span className="legend-dot legend-dot--open" /> Müsait
+                    <span className="legend-dot legend-dot--open" /> {t('Müsait', 'Available')}
                   </span>
                   <span className="legend-item">
-                    <span className="legend-dot legend-dot--booked" /> Dolu
+                    <span className="legend-dot legend-dot--booked" /> {t('Dolu', 'Booked')}
                   </span>
                   <span className="legend-item">
-                    <span className="legend-dot legend-dot--mine" /> Sizin Rezervasyonunuz
+                    <span className="legend-dot legend-dot--mine" /> {t('Sizin Rezervasyonunuz', 'Your Booking')}
                   </span>
                   <span className="legend-item">
-                    <span className="legend-dot legend-dot--past" /> Geçmiş
+                    <span className="legend-dot legend-dot--past" /> {t('Geçmiş', 'Past')}
                   </span>
                 </div>
               </div>
@@ -688,13 +735,15 @@ export default function PitchBookingTab({
                         allPast ? 'day-summary-pill--past' : ''
                       }`}
                     >
-                      <span className="day-summary-name">{d.dayName}</span>
+                      <span className="day-summary-name">{localizeDayName(d.dayName, isEn)}</span>
                       <span className="day-summary-date tabular-nums">{d.displayDate}</span>
                       <Badge
                         variant={allPast ? 'neutral' : allFull ? 'danger' : 'brand'}
                         className="tabular-nums"
                       >
-                        {allPast ? 'Geçti' : `${openNum}/${futureSlots.length} Boş`}
+                        {allPast
+                          ? t('Geçti', 'Past')
+                          : `${openNum}/${futureSlots.length} ${t('Boş', 'Open')}`}
                       </Badge>
                     </div>
                   );
@@ -706,10 +755,10 @@ export default function PitchBookingTab({
                 <table className="weekly-matrix-table">
                   <thead>
                     <tr>
-                      <th className="matrix-time-col">Saat</th>
+                      <th className="matrix-time-col">{t('Saat', 'Time')}</th>
                       {days.map((d) => (
                         <th key={d.date} className="matrix-day-col">
-                          <div>{d.dayShort}</div>
+                          <div>{localizeDayName(d.dayShort, isEn)}</div>
                           <div className="matrix-day-sub tabular-nums">{d.displayDate}</div>
                         </th>
                       ))}
@@ -723,7 +772,7 @@ export default function PitchBookingTab({
                             {row.startTime} – {row.endTime}
                           </div>
                           {row.isPrimeTime && (
-                            <span className="prime-mini-tag">Akşam Tarifesi</span>
+                            <span className="prime-mini-tag">{t('Akşam Tarifesi', 'Prime Time')}</span>
                           )}
                         </td>
                         {days.map((d) => {
@@ -751,13 +800,19 @@ export default function PitchBookingTab({
                                     wasBooked ? 'slot-cell--past-booked' : 'slot-cell--past'
                                   }`}
                                   aria-disabled="true"
-                                  title="Geçmiş tarih veya saate rezervasyon yapılamaz."
+                                  title={t('Geçmiş tarih veya saate rezervasyon yapılamaz.', 'Past time slots cannot be booked.')}
                                 >
                                   <span className="slot-cell-status">
-                                    {wasBooked ? (isMine ? 'Geçti (Siz)' : 'Geçti (Dolu)') : 'Geçmiş'}
+                                    {wasBooked
+                                      ? isMine
+                                        ? t('Geçti (Siz)', 'Past (You)')
+                                        : t('Geçti (Dolu)', 'Past (Booked)')
+                                      : t('Geçmiş', 'Past')}
                                   </span>
                                   <span className="slot-cell-owner">
-                                    {wasBooked ? slot.organizerName || 'Tamamlandı' : 'Kiralanamaz'}
+                                    {wasBooked
+                                      ? slot.organizerName || t('Tamamlandı', 'Completed')
+                                      : t('Kiralanamaz', 'Closed')}
                                   </span>
                                 </div>
                               </td>
@@ -772,7 +827,7 @@ export default function PitchBookingTab({
                                   className="slot-cell slot-cell--open"
                                   onClick={() => openSlotBookingModal(slot, d)}
                                 >
-                                  <span className="slot-cell-status">Müsait</span>
+                                  <span className="slot-cell-status">{t('Müsait', 'Open')}</span>
                                   <span className="slot-cell-price tabular-nums">
                                     {formatTl(slot.effectiveSlotPrice)}
                                   </span>
@@ -789,10 +844,10 @@ export default function PitchBookingTab({
                                 }`}
                               >
                                 <span className="slot-cell-status">
-                                  {isMine ? 'Rezerve (Siz)' : 'Dolu'}
+                                  {isMine ? t('Rezerve (Siz)', 'Booked (You)') : t('Dolu', 'Booked')}
                                 </span>
                                 <span className="slot-cell-owner" title={slot.organizerName || ''}>
-                                  {slot.organizerName || 'Dolu'}
+                                  {slot.organizerName || t('Dolu', 'Booked')}
                                 </span>
                                 {isMine && slot.reservationId ? (
                                   <button
@@ -800,7 +855,7 @@ export default function PitchBookingTab({
                                     className="slot-mini-action slot-mini-action--danger"
                                     onClick={() => handleCancelReservation(slot.reservationId)}
                                   >
-                                    İptal Et
+                                    {t('İptal Et', 'Cancel')}
                                   </button>
                                 ) : (
                                   <button
@@ -808,7 +863,7 @@ export default function PitchBookingTab({
                                     className="slot-mini-action"
                                     onClick={() => handleJoinWaitlist(slot)}
                                   >
-                                    Yedek ({slot.waitlistCount})
+                                    {t('Yedek', 'Waitlist')} ({slot.waitlistCount})
                                   </button>
                                 )}
                               </div>
@@ -824,18 +879,24 @@ export default function PitchBookingTab({
 
             {/* Bottom Bento Row: Top 5 Visitors + User Reviews */}
             <div className="facility-bottom-grid">
-              {/* Top 5 Visitors (Liste Mantığı) */}
+              {/* Top 5 Visitors */}
               <SectionCard
-                title="En Çok Giden 5 Kişi"
-                subtitle="Bu halı sahada en fazla maça çıkan ve rezervasyon oluşturan müdavim oyuncular."
+                title={t('En Çok Giden 5 Kişi', 'Top 5 Regular Players')}
+                subtitle={t(
+                  'Bu halı sahada en fazla maça çıkan ve rezervasyon oluşturan müdavim oyuncular.',
+                  'Most frequent players and organizers at this turf facility.'
+                )}
                 icon={<UsersIcon size={18} />}
-                actions={<Badge variant="brand">Top 5 Liste</Badge>}
+                actions={<Badge variant="brand">{t('Top 5 Liste', 'Top 5 List')}</Badge>}
               >
                 {topVisitors.length === 0 ? (
                   <EmptyState
                     icon={<UsersIcon size={22} />}
-                    title="Henüz müdavim kaydı oluşmadı"
-                    description="Bu tesiste ilk rezervasyonu yaparak listenin 1. sırasına yerleşin."
+                    title={t('Henüz müdavim kaydı oluşmadı', 'No regular players yet')}
+                    description={t(
+                      'Bu tesiste ilk rezervasyonu yaparak listenin 1. sırasına yerleşin.',
+                      'Make the first booking here to claim #1 on the leaderboard.'
+                    )}
                   />
                 ) : (
                   <ol className="top-visitors-list">
@@ -868,12 +929,12 @@ export default function PitchBookingTab({
                             <div>
                               <div className="visitor-name">{v.fullName}</div>
                               <div className="visitor-meta tabular-nums">
-                                {v.preferredPosition} • Son ziyaret: {v.lastVisitDate}
+                                {v.preferredPosition} • {t('Son ziyaret:', 'Last visit:')} {v.lastVisitDate}
                               </div>
                             </div>
                           </div>
                           <Badge variant={idx === 0 ? 'warning' : 'brand'} className="tabular-nums">
-                            {v.visitCount} Kez Gitti
+                            {v.visitCount} {t('Kez Gitti', 'Visits')}
                           </Badge>
                         </li>
                       );
@@ -884,23 +945,26 @@ export default function PitchBookingTab({
 
               {/* User Reviews & Ratings */}
               <SectionCard
-                title="Kullanıcı Yorumları ve Değerlendirmeler"
-                subtitle="Üyelerimizin saha zemini, aydınlatma ve temizlik hakkındaki gerçek değerlendirmeleri."
+                title={t('Kullanıcı Yorumları ve Değerlendirmeler', 'User Reviews & Ratings')}
+                subtitle={t(
+                  'Üyelerimizin saha zemini, aydınlatma ve temizlik hakkındaki gerçek değerlendirmeleri.',
+                  'Verified player ratings on turf quality, lighting, and cleanliness.'
+                )}
                 icon={<StarIcon size={18} />}
                 actions={
                   <Badge variant="warning" icon={<StarIcon size={12} filled />} className="tabular-nums">
                     {fac.reviewCount > 0
                       ? `${Number(fac.avgRating).toFixed(1)} / 5.0 (${fac.reviewCount})`
-                      : 'Henüz Puan Yok'}
+                      : t('Henüz Puan Yok', 'No Ratings Yet')}
                   </Badge>
                 }
               >
                 {fac.reviewCount > 0 && (
                   <div className="review-subscores">
                     {[
-                      { label: 'Zemin Kalitesi', val: fac.avgTurf },
-                      { label: 'Aydınlatma', val: fac.avgLighting },
-                      { label: 'Temizlik & Tesis', val: fac.avgCleanliness },
+                      { label: t('Zemin Kalitesi', 'Turf Quality'), val: fac.avgTurf },
+                      { label: t('Aydınlatma', 'Lighting'), val: fac.avgLighting },
+                      { label: t('Temizlik & Tesis', 'Cleanliness'), val: fac.avgCleanliness },
                     ].map((sub) => (
                       <div key={sub.label} className="subscore-item">
                         <div className="subscore-head">
@@ -921,15 +985,15 @@ export default function PitchBookingTab({
                 {currentUser ? (
                   <form onSubmit={handleSubmitReview} className="review-form-box">
                     <div className="review-form-top">
-                      <span className="field-label">Puanınız</span>
-                      <div className="star-picker" role="group" aria-label="Yıldız puanı seçin">
+                      <span className="field-label">{t('Puanınız', 'Your Rating')}</span>
+                      <div className="star-picker" role="group" aria-label={t('Yıldız puanı seçin', 'Choose star rating')}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <button
                             key={star}
                             type="button"
                             className={`star-btn ${star <= reviewRating ? 'active' : ''}`}
                             onClick={() => setReviewRating(star)}
-                            aria-label={`${star} yıldız`}
+                            aria-label={`${star} ${t('yıldız', 'stars')}`}
                           >
                             <StarIcon size={18} filled={star <= reviewRating} />
                           </button>
@@ -940,7 +1004,7 @@ export default function PitchBookingTab({
                     <div className="form-grid" style={{ marginBottom: '12px' }}>
                       <div className="field-group col-4">
                         <label htmlFor="rev-turf" className="field-label">
-                          Zemin (1–5)
+                          {t('Zemin (1–5)', 'Turf (1–5)')}
                         </label>
                         <select
                           id="rev-turf"
@@ -950,14 +1014,14 @@ export default function PitchBookingTab({
                         >
                           {[5, 4, 3, 2, 1].map((n) => (
                             <option key={n} value={n}>
-                              {n} Yıldız
+                              {n} {t('Yıldız', 'Stars')}
                             </option>
                           ))}
                         </select>
                       </div>
                       <div className="field-group col-4">
                         <label htmlFor="rev-light" className="field-label">
-                          Aydınlatma (1–5)
+                          {t('Aydınlatma (1–5)', 'Lighting (1–5)')}
                         </label>
                         <select
                           id="rev-light"
@@ -967,14 +1031,14 @@ export default function PitchBookingTab({
                         >
                           {[5, 4, 3, 2, 1].map((n) => (
                             <option key={n} value={n}>
-                              {n} Yıldız
+                              {n} {t('Yıldız', 'Stars')}
                             </option>
                           ))}
                         </select>
                       </div>
                       <div className="field-group col-4">
                         <label htmlFor="rev-clean" className="field-label">
-                          Temizlik (1–5)
+                          {t('Temizlik (1–5)', 'Cleanliness (1–5)')}
                         </label>
                         <select
                           id="rev-clean"
@@ -984,7 +1048,7 @@ export default function PitchBookingTab({
                         >
                           {[5, 4, 3, 2, 1].map((n) => (
                             <option key={n} value={n}>
-                              {n} Yıldız
+                              {n} {t('Yıldız', 'Stars')}
                             </option>
                           ))}
                         </select>
@@ -993,13 +1057,16 @@ export default function PitchBookingTab({
 
                     <div className="field-group">
                       <label htmlFor="rev-comment" className="field-label">
-                        Yorumunuz ({currentUser.fullName} olarak)
+                        {t(`Yorumunuz (${currentUser.fullName} olarak)`, `Your Review (as ${currentUser.fullName})`)}
                       </label>
                       <textarea
                         id="rev-comment"
                         className="input review-textarea"
                         rows={3}
-                        placeholder="Zemin kalitesi, ulaşım, soyunma odaları ve personel ilgisi hakkındaki deneyiminizi yazın..."
+                        placeholder={t(
+                          'Zemin kalitesi, ulaşım, soyunma odaları ve personel ilgisi hakkındaki deneyiminizi yazın...',
+                          'Share your experience with turf quality, lighting, locker rooms, and staff...'
+                        )}
                         value={reviewComment}
                         onChange={(e) => setReviewComment(e.target.value)}
                         required
@@ -1012,14 +1079,19 @@ export default function PitchBookingTab({
                       style={{ marginTop: '10px' }}
                       disabled={submittingReview}
                     >
-                      {submittingReview ? 'Kaydediliyor...' : 'Yorumu Yayınla'}
+                      {submittingReview ? t('Kaydediliyor...', 'Saving...') : t('Yorumu Yayınla', 'Publish Review')}
                     </button>
                   </form>
                 ) : (
                   <div className="review-login-prompt">
-                    <span>Bu halı saha hakkında değerlendirme yazmak için giriş yapın.</span>
+                    <span>
+                      {t(
+                        'Bu halı saha hakkında değerlendirme yazmak için giriş yapın.',
+                        'Sign in to write a review for this facility.'
+                      )}
+                    </span>
                     <button type="button" className="btn btn-primary btn-sm" onClick={onRequireAuth}>
-                      Giriş Yap
+                      {t('Giriş Yap', 'Sign In')}
                     </button>
                   </div>
                 )}
@@ -1027,8 +1099,11 @@ export default function PitchBookingTab({
                 {reviews.length === 0 ? (
                   <EmptyState
                     icon={<StarIcon size={22} />}
-                    title="Henüz yorum yapılmamış"
-                    description="Bu halı saha için ilk değerlendirmeyi siz paylaşabilirsiniz."
+                    title={t('Henüz yorum yapılmamış', 'No reviews yet')}
+                    description={t(
+                      'Bu halı saha için ilk değerlendirmeyi siz paylaşabilirsiniz.',
+                      'Be the first player to review this venue.'
+                    )}
                   />
                 ) : (
                   <div className="reviews-list">
@@ -1053,8 +1128,8 @@ export default function PitchBookingTab({
                                   type="button"
                                   className="copy-btn"
                                   onClick={() => handleDeleteReview(rev.reviewId)}
-                                  title="Yorumu Sil"
-                                  aria-label="Yorumu Sil"
+                                  title={t('Yorumu Sil', 'Delete Review')}
+                                  aria-label={t('Yorumu Sil', 'Delete Review')}
                                 >
                                   <TrashIcon size={14} />
                                 </button>
@@ -1063,11 +1138,11 @@ export default function PitchBookingTab({
                           </div>
                           <p className="review-comment-text">{rev.comment}</p>
                           <div className="review-mini-scores tabular-nums">
-                            <span>Zemin: {rev.turfQualityScore}/5</span>
+                            <span>{t('Zemin:', 'Turf:')} {rev.turfQualityScore}/5</span>
                             <span>•</span>
-                            <span>Aydınlatma: {rev.lightingScore}/5</span>
+                            <span>{t('Aydınlatma:', 'Lighting:')} {rev.lightingScore}/5</span>
                             <span>•</span>
-                            <span>Temizlik: {rev.cleanlinessScore}/5</span>
+                            <span>{t('Temizlik:', 'Cleanliness:')} {rev.cleanlinessScore}/5</span>
                           </div>
                         </article>
                       );
@@ -1091,7 +1166,7 @@ export default function PitchBookingTab({
               <div className="booking-modal-head">
                 <div>
                   <h3 id="booking-modal-title" className="section-title">
-                    Rezervasyonu Onayla
+                    {t('Rezervasyonu Onayla', 'Confirm Reservation')}
                   </h3>
                   <span className="section-subtitle">
                     {fac?.facilityName} • {bookingSlot.pitchName}
@@ -1101,7 +1176,7 @@ export default function PitchBookingTab({
                   type="button"
                   className="banner-close"
                   onClick={() => setBookingSlot(null)}
-                  aria-label="Kapat"
+                  aria-label={t('Kapat', 'Close')}
                 >
                   <XIcon size={18} />
                 </button>
@@ -1109,23 +1184,23 @@ export default function PitchBookingTab({
 
               <div className="booking-summary-box tabular-nums">
                 <div>
-                  <span className="contact-label">Tarih &amp; Gün</span>
+                  <span className="contact-label">{t('Tarih & Gün', 'Date & Day')}</span>
                   <strong>
-                    {bookingSlot.targetDate} ({bookingSlot.dayMeta.dayName})
+                    {bookingSlot.targetDate} ({localizeDayName(bookingSlot.dayMeta.dayName, isEn)})
                   </strong>
                 </div>
                 <div>
-                  <span className="contact-label">Saat Dilimi</span>
+                  <span className="contact-label">{t('Saat Dilimi', 'Time Slot')}</span>
                   <strong>
                     {bookingSlot.startTime} – {bookingSlot.endTime}
                   </strong>
                 </div>
                 <div>
-                  <span className="contact-label">Toplam Saha Ücreti</span>
+                  <span className="contact-label">{t('Toplam Saha Ücreti', 'Total Pitch Price')}</span>
                   <strong className="price-inline">{formatTl(bookingSlot.effectiveSlotPrice)}</strong>
                 </div>
                 <div>
-                  <span className="contact-label">Önerilen Kapora (%25)</span>
+                  <span className="contact-label">{t('Önerilen Kapora (%25)', 'Suggested Deposit (25%)')}</span>
                   <strong>{formatTl(Math.round(Number(bookingSlot.effectiveSlotPrice) * 0.25))}</strong>
                 </div>
               </div>
@@ -1133,7 +1208,7 @@ export default function PitchBookingTab({
               <form onSubmit={handleConfirmBooking} className="form-grid" style={{ marginBottom: 0 }}>
                 <div className="field-group col-6">
                   <label htmlFor="modal-team-a" className="field-label">
-                    Ev Sahibi Takım
+                    {t('Ev Sahibi Takım', 'Home Team')}
                   </label>
                   <input
                     id="modal-team-a"
@@ -1145,7 +1220,7 @@ export default function PitchBookingTab({
                 </div>
                 <div className="field-group col-6">
                   <label htmlFor="modal-team-b" className="field-label">
-                    Rakip Takım
+                    {t('Rakip Takım', 'Away Team')}
                   </label>
                   <input
                     id="modal-team-b"
@@ -1157,7 +1232,7 @@ export default function PitchBookingTab({
                 </div>
                 <div className="field-group col-12">
                   <label htmlFor="modal-res-type" className="field-label">
-                    Rezervasyon Tipi
+                    {t('Rezervasyon Tipi', 'Reservation Type')}
                   </label>
                   <select
                     id="modal-res-type"
@@ -1165,8 +1240,8 @@ export default function PitchBookingTab({
                     value={reservationType}
                     onChange={(e) => setReservationType(e.target.value)}
                   >
-                    <option value="Single">Tek Maç Rezervasyonu</option>
-                    <option value="Recurring_Abone">Haftalık Abone Saati</option>
+                    <option value="Single">{t('Tek Maç Rezervasyonu', 'Single Match Booking')}</option>
+                    <option value="Recurring_Abone">{t('Haftalık Abone Saati', 'Weekly Recurring Slot')}</option>
                   </select>
                 </div>
 
@@ -1176,11 +1251,15 @@ export default function PitchBookingTab({
                     className="btn btn-outline"
                     onClick={() => setBookingSlot(null)}
                   >
-                    Vazgeç
+                    {t('Vazgeç', 'Cancel')}
                   </button>
                   <button type="submit" className="btn btn-primary" disabled={submittingBooking}>
                     <CheckCircleIcon size={16} />
-                    <span>{submittingBooking ? 'Onaylanıyor...' : 'Rezervasyonu Tamamla'}</span>
+                    <span>
+                      {submittingBooking
+                        ? t('Onaylanıyor...', 'Confirming...')
+                        : t('Rezervasyonu Tamamla', 'Complete Booking')}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -1217,8 +1296,11 @@ export default function PitchBookingTab({
   return (
     <div>
       <SectionCard
-        title="Buca Halı Saha Tesisleri"
-        subtitle="Detayları, konumu, haftalık boş saatleri, müdavimleri ve yorumları görmek için bir halı saha seçin."
+        title={t('Buca Halı Saha Tesisleri', 'Buca Turf Football Facilities')}
+        subtitle={t(
+          'Detayları, konumu, haftalık boş saatleri, müdavimleri ve yorumları görmek için bir halı saha seçin.',
+          'Select a turf venue to inspect location, live weekly availability, regular players, and reviews.'
+        )}
         icon={<BuildingIcon size={18} />}
         actions={
           <button
@@ -1228,27 +1310,30 @@ export default function PitchBookingTab({
             disabled={loadingList}
           >
             <RefreshIcon size={15} />
-            <span>{loadingList ? 'Yenileniyor...' : 'Yenile'}</span>
+            <span>{loadingList ? t('Yenileniyor...', 'Refreshing...') : t('Yenile', 'Refresh')}</span>
           </button>
         }
       >
         <div className="form-grid">
           <div className="field-group col-6">
             <label htmlFor="fac-search" className="field-label">
-              Halı Saha veya Mahalle Ara
+              {t('Halı Saha veya Mahalle Ara', 'Search Facility or Neighborhood')}
             </label>
             <input
               id="fac-search"
               type="search"
               className="input"
-              placeholder="Ör: Bench Cafe, Şahlanlar, Kozağaç, Şirinyer..."
+              placeholder={t(
+                'Ör: Bench Cafe, Şahlanlar, Kozağaç, Şirinyer...',
+                'e.g. Bench Cafe, Şahlanlar, Kozağaç, Şirinyer...'
+              )}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
           <div className="field-group col-3">
             <label htmlFor="fac-format" className="field-label">
-              Saha Formatı
+              {t('Saha Formatı', 'Pitch Format')}
             </label>
             <select
               id="fac-format"
@@ -1256,15 +1341,15 @@ export default function PitchBookingTab({
               value={formatFilter}
               onChange={(e) => setFormatFilter(e.target.value)}
             >
-              <option value="">Tüm Formatlar (6v6 / 7v7 / 8v8)</option>
-              <option value="6v6">6v6 (12 Kişilik)</option>
-              <option value="7v7">7v7 (14 Kişilik)</option>
-              <option value="8v8">8v8 (16 Kişilik)</option>
+              <option value="">{t('Tüm Formatlar (6v6 / 7v7 / 8v8)', 'All Formats (6v6 / 7v7 / 8v8)')}</option>
+              <option value="6v6">{t('6v6 (12 Kişilik)', '6v6 (12 Players)')}</option>
+              <option value="7v7">{t('7v7 (14 Kişilik)', '7v7 (14 Players)')}</option>
+              <option value="8v8">{t('8v8 (16 Kişilik)', '8v8 (16 Players)')}</option>
             </select>
           </div>
           <div className="field-group col-3">
             <label htmlFor="fac-indoor" className="field-label">
-              Saha Tipi
+              {t('Saha Tipi', 'Pitch Type')}
             </label>
             <select
               id="fac-indoor"
@@ -1272,8 +1357,8 @@ export default function PitchBookingTab({
               value={indoorFilter}
               onChange={(e) => setIndoorFilter(e.target.value)}
             >
-              <option value="">Açık &amp; Kapalı Tümü</option>
-              <option value="indoor">Kapalı Sahası Olanlar</option>
+              <option value="">{t('Açık & Kapalı Tümü', 'All Outdoor & Indoor')}</option>
+              <option value="indoor">{t('Kapalı Sahası Olanlar', 'Indoor Pitches Available')}</option>
             </select>
           </div>
         </div>
@@ -1283,9 +1368,12 @@ export default function PitchBookingTab({
         ) : filteredFacilities.length === 0 ? (
           <EmptyState
             icon={<SearchIcon size={22} />}
-            title="Aramanıza uygun halı saha bulunamadı"
-            description="Arama metnini veya filtreleri temizleyerek tüm Buca tesislerini görüntüleyebilirsiniz."
-            actionLabel="Filtreleri Temizle"
+            title={t('Aramanıza uygun halı saha bulunamadı', 'No matching facilities found')}
+            description={t(
+              'Arama metnini veya filtreleri temizleyerek tüm Buca tesislerini görüntüleyebilirsiniz.',
+              'Clear your search query or filters to view all Buca turf facilities.'
+            )}
+            actionLabel={t('Filtreleri Temizle', 'Clear Filters')}
             onAction={() => {
               setSearchQuery('');
               setFormatFilter('');
@@ -1302,7 +1390,7 @@ export default function PitchBookingTab({
                   key={f.facilityId}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${f.facilityName} takvim ve detaylarını aç`}
+                  aria-label={`${f.facilityName} ${t('takvim ve detaylarını aç', 'open schedule and details')}`}
                   className="facility-showcase-card facility-showcase-card--clickable"
                   onClick={() => {
                     onSelectFacility(f.facilityId);
@@ -1325,16 +1413,16 @@ export default function PitchBookingTab({
                   >
                     <div className="facility-banner-top">
                       <Badge variant="neutral" className="tabular-nums">
-                        {f.pitchCount} Saha • {f.formatsCsv}
+                        {f.pitchCount} {t('Saha', 'Pitches')} • {f.formatsCsv}
                       </Badge>
                       <span className="facility-rating-chip tabular-nums">
                         <StarIcon size={13} filled />
-                        {f.reviewCount > 0 ? Number(f.avgRating).toFixed(1) : 'Yeni'}
+                        {f.reviewCount > 0 ? Number(f.avgRating).toFixed(1) : t('Yeni', 'New')}
                       </span>
                     </div>
                     <div className="facility-banner-bottom">
                       <span className="facility-neighborhood-tag">{f.neighborhood}</span>
-                      {f.hasIndoor && <Badge variant="neutral">Kapalı Seçenek</Badge>}
+                      {f.hasIndoor && <Badge variant="neutral">{t('Kapalı Seçenek', 'Indoor Option')}</Badge>}
                     </div>
                   </div>
 
@@ -1357,10 +1445,10 @@ export default function PitchBookingTab({
                   </div>
 
                   <div className="amenity-pills">
-                    {f.hasCafeteria && <Badge variant="neutral">Kafeterya</Badge>}
-                    {f.hasParking && <Badge variant="neutral">Otopark</Badge>}
-                    {f.hasShowers && <Badge variant="neutral">Duş</Badge>}
-                    {f.hasCameraSystem && <Badge variant="neutral">HD Kamera</Badge>}
+                    {f.hasCafeteria && <Badge variant="neutral">{t('Kafeterya', 'Cafe')}</Badge>}
+                    {f.hasParking && <Badge variant="neutral">{t('Otopark', 'Parking')}</Badge>}
+                    {f.hasShowers && <Badge variant="neutral">{t('Duş', 'Showers')}</Badge>}
+                    {f.hasCameraSystem && <Badge variant="neutral">{t('HD Kamera', 'HD Cam')}</Badge>}
                     {f.hasWifi && (
                       <Badge variant="neutral" icon={<WifiIcon size={11} />}>
                         Wi-Fi
@@ -1373,18 +1461,18 @@ export default function PitchBookingTab({
                   <div className="price-stack">
                     <span className="price-display tabular-nums">
                       {formatTl(f.minBasePrice)}
-                      <span className="price-unit"> / saat</span>
+                      <span className="price-unit">{t(' / saat', ' / hr')}</span>
                     </span>
                     <span className="price-caption tabular-nums">
                       {f.hasPrimeTime || Number(f.maxPrimePrice) > Number(f.maxBasePrice)
                         ? `Prime: ${formatTl(f.maxPrimePrice)}`
-                        : 'Sabit Saatlik Tarife'}
+                        : t('Sabit Saatlik Tarife', 'Flat Hourly Rate')}
                     </span>
                   </div>
 
                   <span className="facility-card-enter-hint">
                     <CalendarIcon size={15} />
-                    <span>Takvim &amp; Detay →</span>
+                    <span>{t('Takvim & Detay →', 'Schedule & Details →')}</span>
                   </span>
                 </div>
               </article>
@@ -1396,12 +1484,19 @@ export default function PitchBookingTab({
 
       {currentUser && userReservations.length > 0 && (
         <SectionCard
-          title={currentUser.role === 'Admin' ? 'Tüm Aktif Rezervasyonlar (Admin)' : 'Rezervasyonlarım'}
-          subtitle="Yaklaşan ve geçmiş halı saha rezervasyonlarınızı buradan takip edebilirsiniz."
+          title={
+            currentUser.role === 'Admin'
+              ? t('Tüm Aktif Rezervasyonlar (Admin)', 'All Active Reservations (Admin)')
+              : t('Rezervasyonlarım', 'My Reservations')
+          }
+          subtitle={t(
+            'Yaklaşan ve geçmiş halı saha rezervasyonlarınızı buradan takip edebilirsiniz.',
+            'Track your upcoming and past pitch reservations here.'
+          )}
           icon={<PitchIcon size={18} />}
           actions={
             <Badge variant="neutral" className="tabular-nums">
-              {userReservations.length} Rezervasyon
+              {userReservations.length} {t('Rezervasyon', 'Bookings')}
             </Badge>
           }
         >
@@ -1409,13 +1504,13 @@ export default function PitchBookingTab({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>No</th>
-                  <th>Halı Saha &amp; Saha</th>
-                  <th>Tarih / Saat</th>
-                  <th>Organizatör</th>
-                  <th className="text-right">Ücret</th>
-                  <th>Durum</th>
-                  <th className="text-right">İşlem</th>
+                  <th>#</th>
+                  <th>{t('Halı Saha & Saha', 'Facility & Pitch')}</th>
+                  <th>{t('Tarih / Saat', 'Date / Time')}</th>
+                  <th>{t('Organizatör', 'Organizer')}</th>
+                  <th className="text-right">{t('Ücret', 'Price')}</th>
+                  <th>{t('Durum', 'Status')}</th>
+                  <th className="text-right">{t('İşlem', 'Action')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1449,11 +1544,11 @@ export default function PitchBookingTab({
                         }
                       >
                         {r.status === 'Confirmed'
-                          ? 'Onaylandı'
+                          ? t('Onaylandı', 'Confirmed')
                           : r.status === 'Cancelled'
-                          ? 'İptal Edildi'
+                          ? t('İptal Edildi', 'Cancelled')
                           : r.status === 'Completed'
-                          ? 'Tamamlandı'
+                          ? t('Tamamlandı', 'Completed')
                           : r.status}
                       </Badge>
                     </td>
@@ -1464,7 +1559,7 @@ export default function PitchBookingTab({
                           className="btn btn-danger-ghost btn-sm"
                           onClick={() => handleCancelReservation(r.reservationId)}
                         >
-                          İptal Et
+                          {t('İptal Et', 'Cancel')}
                         </button>
                       )}
                     </td>

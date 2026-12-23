@@ -15,6 +15,7 @@ import {
 } from './Icons';
 import { Badge, OvrFormDelta, SectionCard } from './ui/Primitives';
 import { exportPlayerCardStoryPng } from '../utils/storyExport';
+import { useI18n } from '../i18n/I18nContext';
 
 const CARD_POSITIONS = [
   { code: 'ST', label: 'ST — Santrfor' },
@@ -143,6 +144,53 @@ export default function ProfileTab({
   onProfileSaved,
   notify,
 }) {
+  const { lang, isEn, t } = useI18n();
+  const cardPositions = [
+    { code: 'ST', label: t('ST — Santrfor', 'ST — Striker') },
+    { code: 'CF', label: t('CF — Gizli Forvet', 'CF — Center Forward') },
+    { code: 'LW', label: t('LW — Sol Kanat', 'LW — Left Winger') },
+    { code: 'RW', label: t('RW — Sağ Kanat', 'RW — Right Winger') },
+    { code: 'CAM', label: t('CAM — Ofansif Orta Saha', 'CAM — Attacking Midfielder') },
+    { code: 'CM', label: t('CM — Merkez Orta Saha', 'CM — Central Midfielder') },
+    { code: 'CDM', label: t('CDM — Ön Libero', 'CDM — Defensive Midfielder') },
+    { code: 'LB', label: t('LB — Sol Bek', 'LB — Left Back') },
+    { code: 'RB', label: t('RB — Sağ Bek', 'RB — Right Back') },
+    { code: 'CB', label: t('CB — Stoper', 'CB — Center Back') },
+    { code: 'GK', label: t('GK — Kaleci', 'GK — Goalkeeper') },
+  ];
+  const nationalities = [
+    { code: 'TR', label: t('Türkiye (TR)', 'Turkey (TR)') },
+    { code: 'DE', label: t('Almanya (DE)', 'Germany (DE)') },
+    { code: 'GB', label: t('İngiltere (GB)', 'England (GB)') },
+    { code: 'FR', label: t('Fransa (FR)', 'France (FR)') },
+    { code: 'ES', label: t('İspanya (ES)', 'Spain (ES)') },
+    { code: 'IT', label: t('İtalya (IT)', 'Italy (IT)') },
+    { code: 'PT', label: t('Portekiz (PT)', 'Portugal (PT)') },
+    { code: 'NL', label: t('Hollanda (NL)', 'Netherlands (NL)') },
+    { code: 'BR', label: t('Brezilya (BR)', 'Brazil (BR)') },
+    { code: 'AR', label: t('Arjantin (AR)', 'Argentina (AR)') },
+  ];
+  const metrics = [
+    { key: 'paceRating', code: 'PAC', label: t('Hız (PAC)', 'Pace (PAC)'), hint: t('Sprint & depar hızı', 'Sprint speed & acceleration') },
+    { key: 'dribblingRating', code: 'DRI', label: t('Dripling (DRI)', 'Dribbling (DRI)'), hint: t('Top sürme & çeviklik', 'Ball control & agility') },
+    { key: 'shootingRating', code: 'SHO', label: t('Şut (SHO)', 'Shooting (SHO)'), hint: t('Bitiricilik & şut gücü', 'Finishing & shot power') },
+    { key: 'defendingRating', code: 'DEF', label: t('Defans (DEF)', 'Defending (DEF)'), hint: t('Top çalma & pozisyon', 'Tackling & positioning') },
+    { key: 'passingRating', code: 'PAS', label: t('Pas (PAS)', 'Passing (PAS)'), hint: t('Kısa/uzun pas & vizyon', 'Short/long pass & vision') },
+    { key: 'physicalRating', code: 'PHY', label: t('Fizik (PHY)', 'Physical (PHY)'), hint: t('Dayanıklılık & ikili mücadele', 'Stamina & strength') },
+  ];
+  const rolePresets = ROLE_PRESETS.map((p) => ({
+    ...p,
+    displayLabel:
+      p.id === 'balanced'
+        ? t('Dengeli', 'Balanced')
+        : p.id === 'striker'
+        ? t('Forvet', 'Striker')
+        : p.id === 'playmaker'
+        ? t('Oyun Kurucu', 'Playmaker')
+        : p.id === 'defender'
+        ? t('Defans', 'Defender')
+        : t('Kaleci', 'Goalkeeper'),
+  }));
   const fileInputRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -283,7 +331,13 @@ export default function ProfileTab({
         avatarOffsetX: 0,
         avatarOffsetY: 0,
       }));
-      notify('success', 'Fotoğraf kart önizlemesine yüklendi. Kaydetmek için aşağıdaki Kaydet butonuna basın.');
+      notify(
+        'success',
+        t(
+          'Fotoğraf kart önizlemesine yüklendi. Kaydetmek için aşağıdaki Kaydet butonuna basın.',
+          'Photo loaded into card preview. Click Save below to apply changes.'
+        )
+      );
     } catch (err) {
       notify('error', err.message);
     }
@@ -321,7 +375,7 @@ export default function ProfileTab({
         avatarOffsetY: Number(form.avatarOffsetY),
       });
       onProfileSaved(updated);
-      notify('success', 'Profil bilgileriniz ve oyuncu kartınız kaydedildi.');
+      notify('success', t('Profil bilgileriniz ve oyuncu kartınız kaydedildi.', 'Your profile and player card have been saved.'));
     } catch (err) {
       notify('error', err.message);
     } finally {
@@ -332,11 +386,11 @@ export default function ProfileTab({
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (pwForm.newPassword.length < 6) {
-      notify('error', 'Yeni şifre en az 6 karakter olmalıdır.');
+      notify('error', t('Yeni şifre en az 6 karakter olmalıdır.', 'New password must be at least 6 characters.'));
       return;
     }
     if (pwForm.newPassword !== pwForm.confirmPassword) {
-      notify('error', 'Yeni şifre ve şifre tekrarı uyuşmuyor.');
+      notify('error', t('Yeni şifre ve şifre tekrarı uyuşmuyor.', 'New password and confirmation do not match.'));
       return;
     }
     setSavingPw(true);
@@ -357,8 +411,11 @@ export default function ProfileTab({
   if (!currentUser) {
     return (
       <SectionCard
-        title="Profilim & Kişisel Oyuncu Kartı Stüdyosu"
-        subtitle="Kendi halı saha futbolcu kartınızı oluşturun, 6 yetenek metriğinizi belirleyin ve fotoğrafınızı yükleyin."
+        title={t('Profilim & Kişisel Oyuncu Kartı Stüdyosu', 'My Profile & Custom Player Card Studio')}
+        subtitle={t(
+          'Kendi halı saha futbolcu kartınızı oluşturun, 6 yetenek metriğinizi belirleyin ve fotoğrafınızı yükleyin.',
+          'Build your own turf football card, configure your 6 core skill ratings, and upload your photo.'
+        )}
         icon={<UserIcon size={18} />}
       >
         <div className="profile-guest-grid">
@@ -367,13 +424,13 @@ export default function ProfileTab({
           </div>
           <div className="profile-guest-copy">
             <h3 className="subsection-heading" style={{ marginTop: 0 }}>
-              Kendi Oyuncu Kartını Oluştur
+              {t('Kendi Oyuncu Kartını Oluştur', 'Create Your Own Player Card')}
             </h3>
             <p className="profile-guest-text">
-              Hesabınıza giriş yaptıktan veya yeni üye kaydı oluşturduktan sonra ilçe, ana mevki,
-              güçlü ayak, doğum yılı ve boy/kilo bilgilerinizi tanımlayabilir; fotoğrafınızı
-              yükleyip <strong>Hız, Dripling, Şut, Defans, Pas ve Fizik</strong> değerlerinizle
-              özel oyuncu kartınızı tasarlayabilirsiniz.
+              {t(
+                'Hesabınıza giriş yaptıktan veya yeni üye kaydı oluşturduktan sonra ilçe, ana mevki, güçlü ayak, doğum yılı ve boy/kilo bilgilerinizi tanımlayabilir; fotoğrafınızı yükleyip Hız, Dripling, Şut, Defans, Pas ve Fizik değerlerinizle özel oyuncu kartınızı tasarlayabilirsiniz.',
+                'Sign in or create an account to set your district, main position, preferred foot, and physical profile — then upload your photo and customize Pace, Dribbling, Shooting, Defending, Passing, and Physical ratings.'
+              )}
             </p>
             <div className="profile-guest-actions">
               <button
@@ -382,7 +439,7 @@ export default function ProfileTab({
                 onClick={() => onOpenAuth('register')}
               >
                 <UserPlusIcon size={16} />
-                <span>Hemen Kayıt Ol</span>
+                <span>{t('Hemen Kayıt Ol', 'Sign Up Now')}</span>
               </button>
               <button
                 type="button"
@@ -390,7 +447,7 @@ export default function ProfileTab({
                 onClick={() => onOpenAuth('login')}
               >
                 <LogInIcon size={16} />
-                <span>Giriş Yap</span>
+                <span>{t('Giriş Yap', 'Sign In')}</span>
               </button>
             </div>
           </div>
@@ -404,8 +461,8 @@ export default function ProfileTab({
       {/* Left Stage: Live FUT Card Preview + Photo Upload Controls */}
       <aside className="profile-card-stage">
         <SectionCard
-          title="Canlı Oyuncu Kartı"
-          subtitle="Tüm değişiklikler anlık önizlenir."
+          title={t('Canlı Oyuncu Kartı', 'Live Player Card')}
+          subtitle={t('Tüm değişiklikler anlık önizlenir.', 'All changes preview in real time.')}
           icon={<UserIcon size={18} />}
           actions={
             <div className="section-actions">
@@ -431,7 +488,10 @@ export default function ProfileTab({
           </div>
           {form.careerRatingCount > 0 && (
             <div className="calibration-profile-note tabular-nums">
-              Maç Ortalaması: <strong>{Number(form.careerAvgRating10).toFixed(1)}/10</strong> ({form.careerRatingCount} oy) • Kart İddiası: {form.selfBaseOvr} → Kalibre: <strong>{form.overallRating} OVR</strong>
+              {t('Maç Ortalaması:', 'Match Avg:')}{' '}
+              <strong>{Number(form.careerAvgRating10).toFixed(1)}/10</strong> ({form.careerRatingCount}{' '}
+              {t('oy', 'votes')}) • {t('Kart İddiası:', 'Self Rating:')} {form.selfBaseOvr} →{' '}
+              {t('Kalibre:', 'Calibrated:')} <strong>{form.overallRating} OVR</strong>
             </div>
           )}
 
@@ -450,7 +510,11 @@ export default function ProfileTab({
               onClick={() => fileInputRef.current?.click()}
             >
               <CameraIcon size={15} />
-              <span>{form.avatarUrl ? 'Fotoğrafı Değiştir' : 'Fotoğraf Yükle'}</span>
+              <span>
+                {form.avatarUrl
+                  ? t('Fotoğrafı Değiştir', 'Change Photo')
+                  : t('Fotoğraf Yükle', 'Upload Photo')}
+              </span>
             </button>
             {form.avatarUrl && (
               <button
@@ -459,7 +523,7 @@ export default function ProfileTab({
                 onClick={() => handleField('avatarUrl', null)}
               >
                 <TrashIcon size={14} />
-                <span>Kaldır</span>
+                <span>{t('Kaldır', 'Remove')}</span>
               </button>
             )}
             <button
@@ -469,30 +533,39 @@ export default function ProfileTab({
               onClick={async () => {
                 setExportingPng(true);
                 try {
-                  await exportPlayerCardStoryPng({
-                    ...form,
-                    overallRating:
-                      form.careerRatingCount > 0 && form.overallRating
-                        ? form.overallRating
-                        : computedOverall,
-                  });
-                  notify('success', 'Oyuncu kartınız Story / WhatsApp (PNG) olarak indirildi.');
+                  await exportPlayerCardStoryPng(
+                    {
+                      ...form,
+                      overallRating:
+                        form.careerRatingCount > 0 && form.overallRating
+                          ? form.overallRating
+                          : computedOverall,
+                    },
+                    lang
+                  );
+                  notify(
+                    'success',
+                    t(
+                      'Oyuncu kartınız Story / WhatsApp (PNG) olarak indirildi.',
+                      'Your player card was downloaded as a Story / WhatsApp PNG.'
+                    )
+                  );
                 } catch (err) {
-                  notify('error', err?.message || 'Kart görseli oluşturulamadı.');
+                  notify('error', err?.message || t('Kart görseli oluşturulamadı.', 'Could not generate card image.'));
                 } finally {
                   setExportingPng(false);
                 }
               }}
             >
               <DownloadIcon size={14} />
-              <span>{exportingPng ? 'Hazırlanıyor...' : 'Story / Kart İndir'}</span>
+              <span>{exportingPng ? t('Hazırlanıyor...', 'Exporting...') : t('Story / Kart İndir', 'Download Story PNG')}</span>
             </button>
           </div>
 
           {form.avatarUrl && (
             <div className="photo-framing-box">
               <div className="photo-framing-head">
-                <span className="field-label">Fotoğraf Kadrajı</span>
+                <span className="field-label">{t('Fotoğraf Kadrajı', 'Photo Framing')}</span>
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
@@ -506,12 +579,12 @@ export default function ProfileTab({
                   }
                 >
                   <RefreshIcon size={13} />
-                  <span>Sıfırla</span>
+                  <span>{t('Sıfırla', 'Reset')}</span>
                 </button>
               </div>
               <div className="framing-sliders">
                 <label className="framing-slider-row">
-                  <span>Yakınlaştır ({Number(form.avatarZoom).toFixed(2)}x)</span>
+                  <span>{t('Yakınlaştır', 'Zoom')} ({Number(form.avatarZoom).toFixed(2)}x)</span>
                   <input
                     type="range"
                     min="0.7"
@@ -523,7 +596,7 @@ export default function ProfileTab({
                   />
                 </label>
                 <label className="framing-slider-row">
-                  <span>Yatay ({form.avatarOffsetX}%)</span>
+                  <span>{t('Yatay', 'Horizontal')} ({form.avatarOffsetX}%)</span>
                   <input
                     type="range"
                     min="-45"
@@ -535,7 +608,7 @@ export default function ProfileTab({
                   />
                 </label>
                 <label className="framing-slider-row">
-                  <span>Dikey ({form.avatarOffsetY}%)</span>
+                  <span>{t('Dikey', 'Vertical')} ({form.avatarOffsetY}%)</span>
                   <input
                     type="range"
                     min="-45"
@@ -553,19 +626,19 @@ export default function ProfileTab({
           <div className="scout-career-strip tabular-nums" style={{ marginTop: '16px' }}>
             <div>
               <div className="career-stat-val">{form.matchesPlayed}</div>
-              <div className="career-stat-lbl">Maç</div>
+              <div className="career-stat-lbl">{t('Maç', 'Matches')}</div>
             </div>
             <div>
               <div className="career-stat-val">{form.totalGoals}</div>
-              <div className="career-stat-lbl">Gol</div>
+              <div className="career-stat-lbl">{t('Gol', 'Goals')}</div>
             </div>
             <div>
               <div className="career-stat-val">{form.totalAssists}</div>
-              <div className="career-stat-lbl">Asist</div>
+              <div className="career-stat-lbl">{t('Asist', 'Assists')}</div>
             </div>
             <div>
-              <div className="career-stat-val">%{form.reliabilityScore}</div>
-              <div className="career-stat-lbl">Güven</div>
+              <div className="career-stat-val">{isEn ? `${form.reliabilityScore}%` : `%${form.reliabilityScore}`}</div>
+              <div className="career-stat-lbl">{t('Güven', 'Trust')}</div>
             </div>
           </div>
         </SectionCard>
@@ -575,12 +648,15 @@ export default function ProfileTab({
       <div className="profile-editor-col">
         <form onSubmit={handleSave} className="profile-editor-col">
         <SectionCard
-          title="Oyuncu Kartı & 6 Yetenek Metriği"
-          subtitle="Kart şablonu üzerindeki isim, mevki, bayrak ve 6 temel reytingi ayarlayın."
+          title={t('Oyuncu Kartı & 6 Yetenek Metriği', 'Player Card & 6 Skill Attributes')}
+          subtitle={t(
+            'Kart şablonu üzerindeki isim, mevki, bayrak ve 6 temel reytingi ayarlayın.',
+            'Customize card name, position, nation flag, and your 6 core skill metrics.'
+          )}
           icon={<SlidersIcon size={18} />}
           actions={
-            <div className="preset-pills" aria-label="Hızlı mevki şablonları">
-              {ROLE_PRESETS.map((preset) => (
+            <div className="preset-pills" aria-label={t('Hızlı mevki şablonları', 'Quick role presets')}>
+              {rolePresets.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
@@ -592,7 +668,7 @@ export default function ProfileTab({
                     }))
                   }
                 >
-                  {preset.label}
+                  {preset.displayLabel}
                 </button>
               ))}
             </div>
@@ -601,14 +677,14 @@ export default function ProfileTab({
           <div className="form-grid">
             <div className="field-group col-4">
               <label htmlFor="card-name" className="field-label">
-                Kart Üzerindeki İsim
+                {t('Kart Üzerindeki İsim', 'Name on Card')}
               </label>
               <input
                 id="card-name"
                 type="text"
                 maxLength={22}
                 className="input"
-                placeholder="Ör. MERT ARDA"
+                placeholder={t('Ör. MERT ARDA', 'e.g. ALEX MORGAN')}
                 value={form.cardName}
                 onChange={(e) => handleField('cardName', e.target.value.toUpperCase())}
               />
@@ -616,7 +692,7 @@ export default function ProfileTab({
 
             <div className="field-group col-3">
               <label htmlFor="card-pos" className="field-label">
-                Kart Mevkisi
+                {t('Kart Mevkisi', 'Card Position')}
               </label>
               <select
                 id="card-pos"
@@ -624,7 +700,7 @@ export default function ProfileTab({
                 value={form.cardPosition}
                 onChange={(e) => handleCardPositionChange(e.target.value)}
               >
-                {CARD_POSITIONS.map((p) => (
+                {cardPositions.map((p) => (
                   <option key={p.code} value={p.code}>
                     {p.label}
                   </option>
@@ -634,7 +710,7 @@ export default function ProfileTab({
 
             <div className="field-group col-3">
               <label htmlFor="card-nat" className="field-label">
-                Ülke Bayrağı
+                {t('Ülke Bayrağı', 'Nation Flag')}
               </label>
               <select
                 id="card-nat"
@@ -642,7 +718,7 @@ export default function ProfileTab({
                 value={form.nationality}
                 onChange={(e) => handleField('nationality', e.target.value)}
               >
-                {NATIONALITIES.map((n) => (
+                {nationalities.map((n) => (
                   <option key={n.code} value={n.code}>
                     {n.label}
                   </option>
@@ -652,7 +728,7 @@ export default function ProfileTab({
 
             <div className="field-group col-2">
               <label htmlFor="card-jersey" className="field-label">
-                Forma No
+                {t('Forma No', 'Jersey #')}
               </label>
               <input
                 id="card-jersey"
@@ -668,7 +744,7 @@ export default function ProfileTab({
           </div>
 
           <div className="metrics-studio-grid">
-            {METRICS.map((m) => {
+            {metrics.map((m) => {
               const val = Number(form[m.key] ?? 70);
               return (
                 <div key={m.key} className="metric-slider-card">
@@ -695,7 +771,7 @@ export default function ProfileTab({
                     min={1}
                     max={99}
                     value={val}
-                    aria-label={`${m.label} kaydırıcısı`}
+                    aria-label={`${m.label} slider`}
                     onChange={(e) => handleField(m.key, Number(e.target.value))}
                     className="metric-range"
                   />
@@ -706,8 +782,11 @@ export default function ProfileTab({
         </SectionCard>
 
         <SectionCard
-          title="Kişisel & Futbolcu Bilgileri"
-          subtitle="Saha içi profilinizde ve oyuncu rehberinde görünecek detayları güncelleyin."
+          title={t('Kişisel & Futbolcu Bilgileri', 'Personal & Footballer Details')}
+          subtitle={t(
+            'Saha içi profilinizde ve oyuncu rehberinde görünecek detayları güncelleyin.',
+            'Update personal information displayed on your profile and player directory.'
+          )}
           icon={<UserIcon size={18} />}
         >
           {loading ? (
@@ -716,7 +795,7 @@ export default function ProfileTab({
             <div className="form-grid" style={{ marginBottom: 0 }}>
               <div className="field-group col-3">
                 <label htmlFor="prof-fullname" className="field-label">
-                  Ad Soyad
+                  {t('Ad Soyad', 'Full Name')}
                 </label>
                 <input
                   id="prof-fullname"
@@ -730,13 +809,13 @@ export default function ProfileTab({
 
               <div className="field-group col-3">
                 <label htmlFor="prof-username" className="field-label">
-                  Kullanıcı Adı
+                  {t('Kullanıcı Adı', 'Username')}
                 </label>
                 <input
                   id="prof-username"
                   type="text"
                   className="input"
-                  placeholder="mertarda"
+                  placeholder="kullanici_adi"
                   minLength={3}
                   maxLength={32}
                   value={form.username}
@@ -760,7 +839,7 @@ export default function ProfileTab({
 
               <div className="field-group col-3">
                 <label htmlFor="prof-phone" className="field-label">
-                  Telefon Numarası
+                  {t('Telefon Numarası', 'Phone Number')}
                 </label>
                 <input
                   id="prof-phone"
@@ -774,7 +853,7 @@ export default function ProfileTab({
 
               <div className="field-group col-3">
                 <label htmlFor="prof-email" className="field-label">
-                  E-posta Adresi
+                  {t('E-posta Adresi', 'Email Address')}
                 </label>
                 <input
                   id="prof-email"
@@ -787,7 +866,7 @@ export default function ProfileTab({
 
               <div className="field-group col-3">
                 <label htmlFor="prof-district" className="field-label">
-                  İlçe
+                  {t('İlçe', 'District')}
                 </label>
                 <select
                   id="prof-district"
@@ -808,7 +887,7 @@ export default function ProfileTab({
 
               <div className="field-group col-3">
                 <label htmlFor="prof-pref-pos" className="field-label">
-                  Ana Mevki
+                  {t('Ana Mevki', 'Primary Position')}
                 </label>
                 <select
                   id="prof-pref-pos"
@@ -816,16 +895,16 @@ export default function ProfileTab({
                   value={form.preferredPosition}
                   onChange={(e) => handleField('preferredPosition', e.target.value)}
                 >
-                  <option value="GK">Kaleci (GK)</option>
-                  <option value="DEF">Defans (DEF)</option>
-                  <option value="MID">Orta Saha (MID)</option>
-                  <option value="FWD">Forvet (FWD)</option>
+                  <option value="GK">{t('Kaleci (GK)', 'Goalkeeper (GK)')}</option>
+                  <option value="DEF">{t('Defans (DEF)', 'Defender (DEF)')}</option>
+                  <option value="MID">{t('Orta Saha (MID)', 'Midfielder (MID)')}</option>
+                  <option value="FWD">{t('Forvet (FWD)', 'Forward (FWD)')}</option>
                 </select>
               </div>
 
               <div className="field-group col-3">
                 <label htmlFor="prof-sec-pos" className="field-label">
-                  Yan Mevki
+                  {t('Yan Mevki', 'Secondary Position')}
                 </label>
                 <select
                   id="prof-sec-pos"
@@ -833,17 +912,17 @@ export default function ProfileTab({
                   value={form.secondaryPosition}
                   onChange={(e) => handleField('secondaryPosition', e.target.value)}
                 >
-                  <option value="">Belirtilmedi</option>
-                  <option value="GK">Kaleci (GK)</option>
-                  <option value="DEF">Defans (DEF)</option>
-                  <option value="MID">Orta Saha (MID)</option>
-                  <option value="FWD">Forvet (FWD)</option>
+                  <option value="">{t('Belirtilmedi', 'Not specified')}</option>
+                  <option value="GK">{t('Kaleci (GK)', 'Goalkeeper (GK)')}</option>
+                  <option value="DEF">{t('Defans (DEF)', 'Defender (DEF)')}</option>
+                  <option value="MID">{t('Orta Saha (MID)', 'Midfielder (MID)')}</option>
+                  <option value="FWD">{t('Forvet (FWD)', 'Forward (FWD)')}</option>
                 </select>
               </div>
 
               <div className="field-group col-3">
                 <label htmlFor="prof-foot" className="field-label">
-                  Güçlü Ayak
+                  {t('Güçlü Ayak', 'Preferred Foot')}
                 </label>
                 <select
                   id="prof-foot"
@@ -851,15 +930,15 @@ export default function ProfileTab({
                   value={form.preferredFoot}
                   onChange={(e) => handleField('preferredFoot', e.target.value)}
                 >
-                  <option value="Right">Sağ Ayak</option>
-                  <option value="Left">Sol Ayak</option>
-                  <option value="Both">Her İkisi</option>
+                  <option value="Right">{t('Sağ Ayak', 'Right Foot')}</option>
+                  <option value="Left">{t('Sol Ayak', 'Left Foot')}</option>
+                  <option value="Both">{t('Her İkisi', 'Both Feet')}</option>
                 </select>
               </div>
 
               <div className="field-group col-4">
                 <label htmlFor="prof-birth" className="field-label">
-                  Doğum Yılı
+                  {t('Doğum Yılı', 'Birth Year')}
                 </label>
                 <input
                   id="prof-birth"
@@ -875,7 +954,7 @@ export default function ProfileTab({
 
               <div className="field-group col-4">
                 <label htmlFor="prof-height" className="field-label">
-                  Boy (cm)
+                  {t('Boy (cm)', 'Height (cm)')}
                 </label>
                 <input
                   id="prof-height"
@@ -891,7 +970,7 @@ export default function ProfileTab({
 
               <div className="field-group col-4">
                 <label htmlFor="prof-weight" className="field-label">
-                  Kilo (kg)
+                  {t('Kilo (kg)', 'Weight (kg)')}
                 </label>
                 <input
                   id="prof-weight"
@@ -907,14 +986,17 @@ export default function ProfileTab({
 
               <div className="field-group col-12">
                 <label htmlFor="prof-bio" className="field-label">
-                  Oyun Stili &amp; Kısa Not
+                  {t('Oyun Stili & Kısa Not', 'Play Style & Bio')}
                 </label>
                 <input
                   id="prof-bio"
                   type="text"
                   maxLength={280}
                   className="input"
-                  placeholder="Ör. Hafta içi akşam 7v7 maçlara hazırım, tempolu kanat oynarım."
+                  placeholder={t(
+                    'Ör. Hafta içi akşam 7v7 maçlara hazırım, tempolu kanat oynarım.',
+                    'e.g. Ready for weeknight 7v7 matches, high-tempo winger.'
+                  )}
                   value={form.bioNote}
                   onChange={(e) => handleField('bioNote', e.target.value)}
                 />
@@ -923,7 +1005,11 @@ export default function ProfileTab({
               <div className="field-group col-12" style={{ marginTop: '6px' }}>
                 <button type="submit" className="btn btn-primary" disabled={saving}>
                   <CheckCircleIcon size={16} />
-                  <span>{saving ? 'Kaydediliyor...' : 'Profili ve Oyuncu Kartını Kaydet'}</span>
+                  <span>
+                    {saving
+                      ? t('Kaydediliyor...', 'Saving...')
+                      : t('Profili ve Oyuncu Kartını Kaydet', 'Save Profile & Player Card')}
+                  </span>
                 </button>
               </div>
             </div>
@@ -933,14 +1019,17 @@ export default function ProfileTab({
 
         <form onSubmit={handleChangePassword}>
           <SectionCard
-            title="Güvenlik & Şifre Değiştir"
-            subtitle="Hesap şifrenizi düzenli olarak güncelleyerek hesabınızı koruyun."
+            title={t('Güvenlik & Şifre Değiştir', 'Security & Change Password')}
+            subtitle={t(
+              'Hesap şifrenizi düzenli olarak güncelleyerek hesabınızı koruyun.',
+              'Keep your account protected by updating your password periodically.'
+            )}
             icon={<LockIcon size={18} />}
           >
             <div className="form-grid" style={{ marginBottom: 0 }}>
               <div className="field-group col-4">
                 <label htmlFor="pw-current" className="field-label">
-                  Mevcut Şifre
+                  {t('Mevcut Şifre', 'Current Password')}
                 </label>
                 <input
                   id="pw-current"
@@ -955,7 +1044,7 @@ export default function ProfileTab({
 
               <div className="field-group col-4">
                 <label htmlFor="pw-new" className="field-label">
-                  Yeni Şifre (En az 6 karakter)
+                  {t('Yeni Şifre (En az 6 karakter)', 'New Password (Min. 6 chars)')}
                 </label>
                 <input
                   id="pw-new"
@@ -972,7 +1061,7 @@ export default function ProfileTab({
 
               <div className="field-group col-4">
                 <label htmlFor="pw-confirm" className="field-label">
-                  Yeni Şifre Tekrar
+                  {t('Yeni Şifre Tekrar', 'Confirm New Password')}
                 </label>
                 <input
                   id="pw-confirm"
@@ -990,7 +1079,7 @@ export default function ProfileTab({
               <div className="field-group col-12" style={{ marginTop: '4px' }}>
                 <button type="submit" className="btn btn-outline" disabled={savingPw}>
                   <LockIcon size={15} />
-                  <span>{savingPw ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}</span>
+                  <span>{savingPw ? t('Güncelleniyor...', 'Updating...') : t('Şifreyi Güncelle', 'Update Password')}</span>
                 </button>
               </div>
             </div>

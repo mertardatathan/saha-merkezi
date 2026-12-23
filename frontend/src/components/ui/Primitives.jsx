@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../i18n/I18nContext';
 
 /**
  * Semantic non-wrapping pill badge.
@@ -51,13 +52,18 @@ export function getOvrFormDelta(player) {
  * Compact red/green OVR form delta indicator (+1/+2 or -1/-2).
  */
 export function OvrFormDelta({ player, className = '' }) {
+  const { t } = useI18n();
   const delta = getOvrFormDelta(player);
   if (!delta) return null;
   const isUp = delta > 0;
   return (
     <span
       className={`ovr-form-delta ${isUp ? 'ovr-form-delta--up' : 'ovr-form-delta--down'} tabular-nums ${className}`.trim()}
-      title={isUp ? `Formda (+${delta} OVR)` : `Form düşüşü (${delta} OVR)`}
+      title={
+        isUp
+          ? t(`Formda (+${delta} OVR)`, `In form (+${delta} OVR)`)
+          : t(`Form düşüşü (${delta} OVR)`, `Form dip (${delta} OVR)`)
+      }
     >
       {isUp ? `+${delta}` : delta}
     </span>

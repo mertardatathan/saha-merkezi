@@ -10,6 +10,7 @@ import {
   ShieldIcon,
   UserPlusIcon,
 } from './Icons';
+import { useI18n } from '../i18n/I18nContext';
 
 export default function AuthPages({
   mode = 'login',
@@ -18,6 +19,7 @@ export default function AuthPages({
   onBack,
   notify,
 }) {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(false);
 
   // Login fields
@@ -123,7 +125,7 @@ export default function AuthPages({
   const handleRegister = async (e) => {
     e.preventDefault();
     if (verificationCode.trim().length !== 6) {
-      notify('error', 'Lütfen e-postanıza gelen 6 haneli doğrulama kodunu girin.');
+      notify('error', t('Lütfen e-postanıza gelen 6 haneli doğrulama kodunu girin.', 'Please enter the 6-digit verification code sent to your email.'));
       return;
     }
     setLoading(true);
@@ -139,7 +141,10 @@ export default function AuthPages({
       setStoredToken(res.token);
       notify(
         'success',
-        `E-posta adresiniz doğrulandı ve hesabınız oluşturuldu, ${res.user.fullName}!`
+        t(
+          `E-posta adresiniz doğrulandı ve hesabınız oluşturuldu, ${res.user.fullName}!`,
+          `Email verified and account created, ${res.user.fullName}!`
+        )
       );
       onAuthSuccess(res.user, true);
     } catch (err) {
@@ -152,7 +157,7 @@ export default function AuthPages({
   const handleSendForgotCode = async (e) => {
     if (e) e.preventDefault();
     if (forgotIdentifier.trim().length < 2) {
-      notify('error', 'Lütfen e-posta adresinizi, kullanıcı adınızı veya telefon numaranızı girin.');
+      notify('error', t('Lütfen e-posta adresinizi, kullanıcı adınızı veya telefon numaranızı girin.', 'Please enter your email, username, or phone number.'));
       return;
     }
     setLoading(true);
@@ -174,15 +179,15 @@ export default function AuthPages({
   const handleResetPassword = async (e) => {
     e.preventDefault();
     if (forgotCode.trim().length !== 6) {
-      notify('error', 'Lütfen e-postanıza gelen 6 haneli sıfırlama kodunu girin.');
+      notify('error', t('Lütfen e-postanıza gelen 6 haneli sıfırlama kodunu girin.', 'Please enter the 6-digit reset code sent to your email.'));
       return;
     }
     if (forgotNewPassword.length < 6) {
-      notify('error', 'Yeni şifre en az 6 karakter olmalıdır.');
+      notify('error', t('Yeni şifre en az 6 karakter olmalıdır.', 'New password must be at least 6 characters.'));
       return;
     }
     if (forgotNewPassword !== forgotConfirmPassword) {
-      notify('error', 'Yeni şifre ile şifre tekrarı uyuşmuyor.');
+      notify('error', t('Yeni şifre ile şifre tekrarı uyuşmuyor.', 'New password and confirmation do not match.'));
       return;
     }
     setLoading(true);
@@ -214,10 +219,10 @@ export default function AuthPages({
         <div className="auth-top-row">
           <button type="button" className="btn btn-outline btn-sm" onClick={onBack}>
             <ArrowLeftIcon size={15} />
-            <span>Halı Sahalara Dön</span>
+            <span>{t('Halı Sahalara Dön', 'Back to Pitches')}</span>
           </button>
 
-          <div className="auth-mode-switch" role="tablist" aria-label="Kimlik doğrulama seçimi">
+          <div className="auth-mode-switch" role="tablist" aria-label={t('Kimlik doğrulama seçimi', 'Authentication mode')}>
             <button
               type="button"
               role="tab"
@@ -225,7 +230,7 @@ export default function AuthPages({
               className={`auth-switch-btn ${mode === 'login' ? 'active' : ''}`}
               onClick={() => onModeChange('login')}
             >
-              Giriş Yap
+              {t('Giriş Yap', 'Sign In')}
             </button>
             <button
               type="button"
@@ -234,7 +239,7 @@ export default function AuthPages({
               className={`auth-switch-btn ${mode === 'register' ? 'active' : ''}`}
               onClick={() => onModeChange('register')}
             >
-              Kayıt Ol
+              {t('Kayıt Ol', 'Sign Up')}
             </button>
           </div>
         </div>
@@ -246,17 +251,26 @@ export default function AuthPages({
           <div>
             <h2 className="auth-title">
               {mode === 'login'
-                ? 'Saha Merkezi Hesabına Giriş Yap'
+                ? t('Saha Merkezi Hesabına Giriş Yap', 'Sign In to Saha Merkezi')
                 : mode === 'forgot'
-                ? 'Şifre Sıfırlama'
-                : 'Yeni Oyuncu Hesabı Oluştur'}
+                ? t('Şifre Sıfırlama', 'Reset Password')
+                : t('Yeni Oyuncu Hesabı Oluştur', 'Create a Player Account')}
             </h2>
             <p className="auth-subtitle">
               {mode === 'login'
-                ? 'Haftalık saha takviminden rezervasyon yapmak, tesis değerlendirmek ve oyuncu kartınızı düzenlemek için giriş yapın.'
+                ? t(
+                    'Haftalık saha takviminden rezervasyon yapmak, tesis değerlendirmek ve oyuncu kartınızı düzenlemek için giriş yapın.',
+                    'Sign in to book weekly pitch slots, review facilities, build match lineups, and customize your player card.'
+                  )
                 : mode === 'forgot'
-                ? 'Kayıtlı e-posta adresinize gönderilecek 6 haneli doğrulama koduyla şifrenizi güvenle yenileyin.'
-                : 'Hızlıca hesabınızı oluşturun; ilçe, mevki, güçlü ayak ve özel oyuncu kartınızı bir sonraki adımda Profilim sekmesinden ayarlayın.'}
+                ? t(
+                    'Kayıtlı e-posta adresinize gönderilecek 6 haneli doğrulama koduyla şifrenizi güvenle yenileyin.',
+                    'Safely reset your password using the 6-digit verification code sent to your registered email.'
+                  )
+                : t(
+                    'Hızlıca hesabınızı oluşturun; ilçe, mevki, güçlü ayak ve özel oyuncu kartınızı bir sonraki adımda Profilim sekmesinden ayarlayın.',
+                    'Create your account quickly; set your district, position, preferred foot, and custom player card next under My Profile.'
+                  )}
             </p>
           </div>
         </div>
@@ -265,13 +279,13 @@ export default function AuthPages({
           <form onSubmit={handleLogin} className="form-grid" style={{ marginBottom: 0 }}>
             <div className="field-group col-12">
               <label htmlFor="login-identifier" className="field-label">
-                E-posta, Telefon veya Kullanıcı Adı
+                {t('E-posta, Telefon veya Kullanıcı Adı', 'Email, Phone, or Username')}
               </label>
               <input
                 id="login-identifier"
                 type="text"
                 className="input"
-                placeholder="ör. mertarda@sahamerkezi.com veya 05551000006"
+                placeholder={t('ör. kullanici_adi veya ornek@gmail.com', 'e.g. username or name@gmail.com')}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
@@ -282,7 +296,7 @@ export default function AuthPages({
             <div className="field-group col-12">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <label htmlFor="login-password" className="field-label" style={{ marginBottom: 0 }}>
-                  Şifre
+                  {t('Şifre', 'Password')}
                 </label>
                 <button
                   type="button"
@@ -294,14 +308,14 @@ export default function AuthPages({
                     onModeChange('forgot');
                   }}
                 >
-                  Şifremi Unuttum?
+                  {t('Şifremi Unuttum?', 'Forgot Password?')}
                 </button>
               </div>
               <input
                 id="login-password"
                 type="password"
                 className="input"
-                placeholder="Şifrenizi girin"
+                placeholder={t('Şifrenizi girin', 'Enter your password')}
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 required
@@ -311,20 +325,20 @@ export default function AuthPages({
             <div className="field-group col-12" style={{ marginTop: '4px' }}>
               <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
                 <LogInIcon size={16} />
-                <span>{loading ? 'Giriş Yapılıyor...' : 'Giriş Yap'}</span>
+                <span>{loading ? t('Giriş Yapılıyor...', 'Signing In...') : t('Giriş Yap', 'Sign In')}</span>
               </button>
             </div>
 
             <div className="col-12 auth-footer-note">
               <ShieldIcon size={14} />
               <span>
-                Henüz hesabınız yok mu?{' '}
+                {t('Henüz hesabınız yok mu?', "Don't have an account yet?")}{' '}
                 <button
                   type="button"
                   className="auth-inline-link"
                   onClick={() => onModeChange('register')}
                 >
-                  Hemen Kayıt Olun
+                  {t('Hemen Kayıt Olun', 'Sign Up Now')}
                 </button>
               </span>
             </div>
@@ -336,27 +350,35 @@ export default function AuthPages({
                 <div className="verify-code-target">
                   {forgotMaskedEmail ? (
                     <>
-                      <strong>{forgotMaskedEmail}</strong> adresine gönderilen{' '}
-                      <strong>6 haneli</strong> şifre sıfırlama kodunu girin (10 dakika geçerlidir).
+                      <strong>{forgotMaskedEmail}</strong>{' '}
+                      {t(
+                        'adresine gönderilen 6 haneli şifre sıfırlama kodunu girin (10 dakika geçerlidir).',
+                        '— enter the 6-digit password reset code sent to this address (valid for 10 minutes).'
+                      )}
                     </>
                   ) : (
                     <>
-                      Eşleşen bir hesap varsa <strong>6 haneli</strong> sıfırlama kodu kayıtlı
-                      e-posta adresinize gönderildi (10 dakika geçerlidir).
+                      {t(
+                        'Eşleşen bir hesap varsa 6 haneli sıfırlama kodu kayıtlı e-posta adresinize gönderildi (10 dakika geçerlidir).',
+                        'If a matching account exists, a 6-digit reset code was sent to its registered email (valid for 10 minutes).'
+                      )}
                     </>
                   )}
                 </div>
 
                 {forgotDevCode && (
                   <div className="dev-otp-hint tabular-nums">
-                    Yerel Geliştirme Önizleme Kodu (SMTP tanımlı değil):{' '}
+                    {t(
+                      'Yerel Geliştirme Önizleme Kodu (SMTP tanımlı değil):',
+                      'Local Dev Preview Code (SMTP not configured):'
+                    )}{' '}
                     <strong>{forgotDevCode}</strong>
                   </div>
                 )}
 
                 <div className="field-group" style={{ marginTop: '12px' }}>
                   <label htmlFor="forgot-code" className="field-label">
-                    6 Haneli Sıfırlama Kodu
+                    {t('6 Haneli Sıfırlama Kodu', '6-Digit Reset Code')}
                   </label>
                   <input
                     id="forgot-code"
@@ -378,13 +400,13 @@ export default function AuthPages({
                 <div className="form-grid" style={{ marginTop: '12px', marginBottom: 0 }}>
                   <div className="field-group col-6">
                     <label htmlFor="forgot-new-pw" className="field-label">
-                      Yeni Şifre
+                      {t('Yeni Şifre', 'New Password')}
                     </label>
                     <input
                       id="forgot-new-pw"
                       type="password"
                       className="input"
-                      placeholder="En az 6 karakter"
+                      placeholder={t('En az 6 karakter', 'At least 6 characters')}
                       minLength={6}
                       value={forgotNewPassword}
                       onChange={(e) => setForgotNewPassword(e.target.value)}
@@ -393,13 +415,13 @@ export default function AuthPages({
                   </div>
                   <div className="field-group col-6">
                     <label htmlFor="forgot-conf-pw" className="field-label">
-                      Yeni Şifre (Tekrar)
+                      {t('Yeni Şifre (Tekrar)', 'Confirm New Password')}
                     </label>
                     <input
                       id="forgot-conf-pw"
                       type="password"
                       className="input"
-                      placeholder="Şifreyi tekrar girin"
+                      placeholder={t('Şifreyi tekrar girin', 'Re-enter password')}
                       minLength={6}
                       value={forgotConfirmPassword}
                       onChange={(e) => setForgotConfirmPassword(e.target.value)}
@@ -415,7 +437,7 @@ export default function AuthPages({
                     disabled={loading || forgotCode.length !== 6}
                   >
                     <CheckCircleIcon size={16} />
-                    <span>{loading ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}</span>
+                    <span>{loading ? t('Güncelleniyor...', 'Updating...') : t('Şifreyi Güncelle', 'Update Password')}</span>
                   </button>
 
                   <button
@@ -427,8 +449,8 @@ export default function AuthPages({
                     <RefreshIcon size={15} />
                     <span>
                       {forgotCooldown > 0
-                        ? `Tekrar Gönder (${forgotCooldown}s)`
-                        : 'Kodu Tekrar Gönder'}
+                        ? t(`Tekrar Gönder (${forgotCooldown}s)`, `Resend (${forgotCooldown}s)`)
+                        : t('Kodu Tekrar Gönder', 'Resend Code')}
                     </span>
                   </button>
 
@@ -442,7 +464,7 @@ export default function AuthPages({
                     }}
                   >
                     <ArrowLeftIcon size={15} />
-                    <span>Geri Dön</span>
+                    <span>{t('Geri Dön', 'Go Back')}</span>
                   </button>
                 </div>
               </div>
@@ -451,13 +473,13 @@ export default function AuthPages({
             <form onSubmit={handleSendForgotCode} className="form-grid" style={{ marginBottom: 0 }}>
               <div className="field-group col-12">
                 <label htmlFor="forgot-identifier" className="field-label">
-                  E-posta, Kullanıcı Adı veya Telefon
+                  {t('E-posta, Kullanıcı Adı veya Telefon', 'Email, Username, or Phone')}
                 </label>
                 <input
                   id="forgot-identifier"
                   type="text"
                   className="input"
-                  placeholder="ör. lightning veya kullanici@gmail.com"
+                  placeholder={t('ör. kullanici_adi veya ornek@gmail.com', 'e.g. username or name@gmail.com')}
                   value={forgotIdentifier}
                   onChange={(e) => setForgotIdentifier(e.target.value)}
                   required
@@ -468,20 +490,20 @@ export default function AuthPages({
               <div className="field-group col-12" style={{ marginTop: '4px' }}>
                 <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
                   <LockIcon size={16} />
-                  <span>{loading ? 'Kod Gönderiliyor...' : 'Sıfırlama Kodu Gönder'}</span>
+                  <span>{loading ? t('Kod Gönderiliyor...', 'Sending Code...') : t('Sıfırlama Kodu Gönder', 'Send Reset Code')}</span>
                 </button>
               </div>
 
               <div className="col-12 auth-footer-note">
                 <ArrowLeftIcon size={14} />
                 <span>
-                  Şifrenizi hatırladınız mı?{' '}
+                  {t('Şifrenizi hatırladınız mı?', 'Remembered your password?')}{' '}
                   <button
                     type="button"
                     className="auth-inline-link"
                     onClick={() => onModeChange('login')}
                   >
-                    Giriş Ekranına Dön
+                    {t('Giriş Ekranına Dön', 'Back to Sign In')}
                   </button>
                 </span>
               </div>
@@ -491,20 +513,26 @@ export default function AuthPages({
           <form onSubmit={handleRegister} className="form-grid" style={{ marginBottom: 0 }}>
             <div className="col-12 verify-code-box">
               <div className="verify-code-target">
-                <strong>{email}</strong> adresine gönderilen <strong>6 haneli</strong> doğrulama
-                kodunu girin (10 dakika geçerlidir).
+                <strong>{email}</strong>{' '}
+                {t(
+                  'adresine gönderilen 6 haneli doğrulama kodunu girin (10 dakika geçerlidir).',
+                  '— enter the 6-digit verification code sent to this address (valid for 10 minutes).'
+                )}
               </div>
 
               {devPreviewCode && (
                 <div className="dev-otp-hint tabular-nums">
-                  Yerel Geliştirme Önizleme Kodu (SMTP tanımlı değil):{' '}
+                  {t(
+                    'Yerel Geliştirme Önizleme Kodu (SMTP tanımlı değil):',
+                    'Local Dev Preview Code (SMTP not configured):'
+                  )}{' '}
                   <strong>{devPreviewCode}</strong>
                 </div>
               )}
 
               <div className="field-group" style={{ marginTop: '12px' }}>
                 <label htmlFor="reg-verify-code" className="field-label">
-                  6 Haneli Doğrulama Kodu
+                  {t('6 Haneli Doğrulama Kodu', '6-Digit Verification Code')}
                 </label>
                 <input
                   id="reg-verify-code"
@@ -530,7 +558,11 @@ export default function AuthPages({
                   disabled={loading || verificationCode.length !== 6}
                 >
                   <CheckCircleIcon size={16} />
-                  <span>{loading ? 'Doğrulanıyor...' : 'Doğrula ve Kaydı Tamamla'}</span>
+                  <span>
+                    {loading
+                      ? t('Doğrulanıyor...', 'Verifying...')
+                      : t('Doğrula ve Kaydı Tamamla', 'Verify & Complete Sign Up')}
+                  </span>
                 </button>
 
                 <button
@@ -542,8 +574,8 @@ export default function AuthPages({
                   <RefreshIcon size={15} />
                   <span>
                     {resendCooldown > 0
-                      ? `Tekrar Gönder (${resendCooldown}s)`
-                      : 'Kodu Tekrar Gönder'}
+                      ? t(`Tekrar Gönder (${resendCooldown}s)`, `Resend (${resendCooldown}s)`)
+                      : t('Kodu Tekrar Gönder', 'Resend Code')}
                   </span>
                 </button>
 
@@ -557,7 +589,7 @@ export default function AuthPages({
                   }}
                 >
                   <ArrowLeftIcon size={15} />
-                  <span>Bilgileri Düzenle</span>
+                  <span>{t('Bilgileri Düzenle', 'Edit Info')}</span>
                 </button>
               </div>
             </div>
@@ -566,13 +598,13 @@ export default function AuthPages({
           <form onSubmit={handleSendRegisterCode} className="form-grid" style={{ marginBottom: 0 }}>
             <div className="field-group col-6">
               <label htmlFor="reg-fullname" className="field-label">
-                Ad Soyad
+                {t('Ad Soyad', 'Full Name')}
               </label>
               <input
                 id="reg-fullname"
                 type="text"
                 className="input"
-                placeholder="Adınız ve Soyadınız"
+                placeholder={t('Adınız ve Soyadınız', 'Your full name')}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -582,13 +614,13 @@ export default function AuthPages({
 
             <div className="field-group col-6">
               <label htmlFor="reg-username" className="field-label">
-                Kullanıcı Adı (@username)
+                {t('Kullanıcı Adı (@username)', 'Username (@username)')}
               </label>
               <input
                 id="reg-username"
                 type="text"
                 className="input"
-                placeholder="ör. kullanici_adi"
+                placeholder={t('ör. kullanici_adi', 'e.g. player_name')}
                 minLength={3}
                 maxLength={32}
                 value={username}
@@ -599,7 +631,7 @@ export default function AuthPages({
 
             <div className="field-group col-6">
               <label htmlFor="reg-phone" className="field-label">
-                Telefon Numarası
+                {t('Telefon Numarası', 'Phone Number')}
               </label>
               <input
                 id="reg-phone"
@@ -614,13 +646,13 @@ export default function AuthPages({
 
             <div className="field-group col-6">
               <label htmlFor="reg-email" className="field-label">
-                E-posta Adresi
+                {t('E-posta Adresi', 'Email Address')}
               </label>
               <input
                 id="reg-email"
                 type="email"
                 className="input"
-                placeholder="ornek@gmail.com"
+                placeholder={t('ornek@gmail.com', 'example@gmail.com')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -629,7 +661,7 @@ export default function AuthPages({
 
             <div className="field-group col-12">
               <label htmlFor="reg-password" className="field-label">
-                Şifre (En az 6 karakter)
+                {t('Şifre (En az 6 karakter)', 'Password (At least 6 characters)')}
               </label>
               <input
                 id="reg-password"
@@ -646,19 +678,23 @@ export default function AuthPages({
             <div className="field-group col-12" style={{ marginTop: '4px' }}>
               <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
                 <UserPlusIcon size={16} />
-                <span>{loading ? 'Doğrulama Kodu Gönderiliyor...' : 'Doğrulama Kodu Gönder'}</span>
+                <span>
+                  {loading
+                    ? t('Doğrulama Kodu Gönderiliyor...', 'Sending Verification Code...')
+                    : t('Doğrulama Kodu Gönder', 'Send Verification Code')}
+                </span>
               </button>
             </div>
 
             <div className="col-12 auth-footer-note">
               <span>
-                Zaten hesabınız var mı?{' '}
+                {t('Zaten hesabınız var mı?', 'Already have an account?')}{' '}
                 <button
                   type="button"
                   className="auth-inline-link"
                   onClick={() => onModeChange('login')}
                 >
-                  Giriş Yapın
+                  {t('Giriş Yapın', 'Sign In')}
                 </button>
               </span>
             </div>

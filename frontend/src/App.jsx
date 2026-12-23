@@ -30,24 +30,25 @@ import {
   XIcon,
 } from './components/Icons';
 import { Badge } from './components/ui/Primitives';
+import { useI18n } from './i18n/I18nContext';
 
 const PUBLIC_TABS = [
-  { id: 'pitches', label: 'Halı Sahalar', icon: CalendarIcon },
-  { id: 'matches', label: 'Maç Kadroları', icon: PitchIcon },
-  { id: 'mercenary', label: 'Oyuncu Bul', icon: UserPlusIcon },
-  { id: 'tournaments', label: 'Turnuvalar', icon: TrophyIcon },
-  { id: 'friends', label: 'Arkadaşlarım', icon: UsersIcon },
+  { id: 'pitches', labelTr: 'Halı Sahalar', labelEn: 'Pitches', icon: CalendarIcon },
+  { id: 'matches', labelTr: 'Maç Kadroları', labelEn: 'Match Squads', icon: PitchIcon },
+  { id: 'mercenary', labelTr: 'Oyuncu Bul', labelEn: 'Find Player', icon: UserPlusIcon },
+  { id: 'tournaments', labelTr: 'Turnuvalar', labelEn: 'Tournaments', icon: TrophyIcon },
+  { id: 'friends', labelTr: 'Arkadaşlarım', labelEn: 'Friends', icon: UsersIcon },
 ];
 
 const OWNER_TABS = [
-  { id: 'owner-reservations', label: 'Rezervasyonlar', icon: CalendarIcon },
-  { id: 'owner-facility', label: 'Tesis & Sahalar', icon: BuildingIcon },
-  { id: 'owner-tournaments', label: 'Turnuvalar', icon: TrophyIcon },
+  { id: 'owner-reservations', labelTr: 'Rezervasyonlar', labelEn: 'Reservations', icon: CalendarIcon },
+  { id: 'owner-facility', labelTr: 'Tesis & Sahalar', labelEn: 'Facility & Pitches', icon: BuildingIcon },
+  { id: 'owner-tournaments', labelTr: 'Turnuvalar', labelEn: 'Tournaments', icon: TrophyIcon },
 ];
 
 const ADMIN_TABS = [
-  { id: 'admin-overview', label: 'Sistem & Loglar', icon: TerminalIcon },
-  { id: 'admin-manage', label: 'Kullanıcı & Tesisler', icon: DatabaseIcon },
+  { id: 'admin-overview', labelTr: 'Sistem & Loglar', labelEn: 'System & Logs', icon: TerminalIcon },
+  { id: 'admin-manage', labelTr: 'Kullanıcı & Tesisler', labelEn: 'Users & Facilities', icon: DatabaseIcon },
 ];
 
 const VALID_TABS = [
@@ -109,6 +110,7 @@ function buildNavigationUrl({ activeTab, authMode, selectedFacilityId, selectedM
 }
 
 export default function App() {
+  const { lang, isEn, toggleLang, t, translateMessage } = useI18n();
   const params = new URLSearchParams(window.location.search);
   const initialMatchParam = Number(params.get('match'));
   const hasMatchDeepLink = Number.isFinite(initialMatchParam) && initialMatchParam > 0;
@@ -321,10 +323,11 @@ export default function App() {
   const notify = (type, text) => {
     const id = ++toastSeqRef.current;
     const durationMs = type === 'error' ? 5000 : 3600;
-    setToasts((prev) => [...prev.slice(-2), { id, type, text, durationMs }]);
+    const localizedText = translateMessage(text);
+    setToasts((prev) => [...prev.slice(-2), { id, type, text: localizedText, durationMs }]);
     const timer = setTimeout(() => {
       toastTimersRef.current.delete(id);
-      setToasts((prev) => prev.filter((t) => t.id !== id));
+      setToasts((prev) => prev.filter((tItem) => tItem.id !== id));
     }, durationMs);
     toastTimersRef.current.set(id, timer);
   };
@@ -436,14 +439,15 @@ export default function App() {
             </div>
           </button>
 
-          <nav className="nav-tabs" role="tablist" aria-label="Ana menü">
-            {visibleTabs.map((t) => {
-              const Icon = t.icon;
-              const isSelected = !authMode && activeTab === t.id;
+          <nav className="nav-tabs" role="tablist" aria-label={t('Ana menü', 'Main menu')}>
+            {visibleTabs.map((tabItem) => {
+              const Icon = tabItem.icon;
+              const tabLabel = isEn ? tabItem.labelEn : tabItem.labelTr;
+              const isSelected = !authMode && activeTab === tabItem.id;
 
-              if (t.id === 'matches') {
+              if (tabItem.id === 'matches') {
                 return (
-                  <div key={t.id} className="nav-dd-wrap" ref={matchesNavRef}>
+                  <div key={tabItem.id} className="nav-dd-wrap" ref={matchesNavRef}>
                     <button
                       type="button"
                       role="tab"
@@ -453,7 +457,7 @@ export default function App() {
                       onClick={toggleMatchesNav}
                     >
                       <Icon size={16} />
-                      <span>{t.label}</span>
+                      <span>{tabLabel}</span>
                       <span className="nav-dd-caret" aria-hidden="true">▾</span>
                     </button>
 
@@ -463,7 +467,7 @@ export default function App() {
                           ref={matchesMenuRef}
                           className="nav-dd-menu nav-dd-menu--portal"
                           role="menu"
-                          aria-label="Maç Kadroları seçenekleri"
+                          aria-label={t('Maç Kadroları seçenekleri', 'Match Squads options')}
                           style={{ top: `${matchesMenuPos.top}px`, left: `${matchesMenuPos.left}px` }}
                         >
                           <button
@@ -481,8 +485,10 @@ export default function App() {
                               setMatchesNavOpen(false);
                             }}
                           >
-                            <span>Tüm Maçlar</span>
-                            <span className="nav-dd-sub">Platformdaki tüm maçlar</span>
+                            <span>{t('Tüm Maçlar', 'All Matches')}</span>
+                            <span className="nav-dd-sub">
+                              {t('Platformdaki tüm maçlar', 'All matches on the platform')}
+                            </span>
                           </button>
                           <button
                             type="button"
@@ -499,8 +505,10 @@ export default function App() {
                               setMatchesNavOpen(false);
                             }}
                           >
-                            <span>Maçlarım</span>
-                            <span className="nav-dd-sub">Aktif &amp; geçmiş maçlarım</span>
+                            <span>{t('Maçlarım', 'My Matches')}</span>
+                            <span className="nav-dd-sub">
+                              {t('Aktif & geçmiş maçlarım', 'Active & past matches')}
+                            </span>
                           </button>
                         </div>,
                         document.body
@@ -511,22 +519,22 @@ export default function App() {
 
               return (
                 <button
-                  key={t.id}
+                  key={tabItem.id}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
                   className={`tab-btn ${isSelected ? 'active' : ''}`}
                   onClick={() => {
                     setAuthMode(null);
-                    setActiveTab(t.id);
+                    setActiveTab(tabItem.id);
                     setMatchesNavOpen(false);
-                    if (t.id === 'pitches') {
+                    if (tabItem.id === 'pitches') {
                       setSelectedFacilityId(null);
                     }
                   }}
                 >
                   <Icon size={16} />
-                  <span>{t.label}</span>
+                  <span>{tabLabel}</span>
                 </button>
               );
             })}
@@ -552,8 +560,8 @@ export default function App() {
                   }}
                   title={
                     currentUser.role === 'Admin' || currentUser.role === 'Facility_Owner'
-                      ? 'Hesap Ayarları'
-                      : 'Profilim ve Oyuncu Kartı'
+                      ? t('Hesap Ayarları', 'Account Settings')
+                      : t('Profilim ve Oyuncu Kartı', 'My Profile & Player Card')
                   }
                 >
                   <div className="user-avatar-chip" aria-hidden="true">
@@ -571,7 +579,7 @@ export default function App() {
                       </Badge>
                     ) : currentUser.role === 'Facility_Owner' ? (
                       <Badge variant="brand" icon={<BuildingIcon size={11} />}>
-                        Tesis Sahibi
+                        {t('Tesis Sahibi', 'Facility Owner')}
                       </Badge>
                     ) : (
                       <span className="actor-meta-chip tabular-nums">
@@ -584,11 +592,11 @@ export default function App() {
                   type="button"
                   className="header-ghost-btn"
                   onClick={handleLogout}
-                  title="Çıkış Yap"
-                  aria-label="Çıkış Yap"
+                  title={t('Çıkış Yap', 'Sign Out')}
+                  aria-label={t('Çıkış Yap', 'Sign Out')}
                 >
                   <LogOutIcon size={16} />
-                  <span className="hide-sm">Çıkış</span>
+                  <span className="hide-sm">{t('Çıkış', 'Sign Out')}</span>
                 </button>
               </div>
             ) : (
@@ -599,7 +607,7 @@ export default function App() {
                   onClick={() => openAuth('login')}
                 >
                   <LogInIcon size={15} />
-                  <span>Giriş Yap</span>
+                  <span>{t('Giriş Yap', 'Sign In')}</span>
                 </button>
                 <button
                   type="button"
@@ -607,17 +615,37 @@ export default function App() {
                   onClick={() => openAuth('register')}
                 >
                   <UserPlusIcon size={15} />
-                  <span>Kayıt Ol</span>
+                  <span>{t('Kayıt Ol', 'Sign Up')}</span>
                 </button>
               </div>
             )}
 
             <button
               type="button"
+              className="lang-toggle-btn"
+              onClick={toggleLang}
+              aria-label={isEn ? 'Türkçeye geç' : 'Switch to English'}
+              title={isEn ? 'Türkçeye geç (TR)' : 'Switch to English (EN)'}
+            >
+              <span className={`lang-toggle-code ${lang === 'tr' ? 'active' : ''}`}>TR</span>
+              <span className="lang-toggle-sep" aria-hidden="true">/</span>
+              <span className={`lang-toggle-code ${lang === 'en' ? 'active' : ''}`}>EN</span>
+            </button>
+
+            <button
+              type="button"
               className="theme-toggle-btn"
               onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              title={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+              aria-label={
+                theme === 'dark'
+                  ? t('Açık temaya geç', 'Switch to light theme')
+                  : t('Koyu temaya geç', 'Switch to dark theme')
+              }
+              title={
+                theme === 'dark'
+                  ? t('Açık temaya geç', 'Switch to light theme')
+                  : t('Koyu temaya geç', 'Switch to dark theme')
+              }
             >
               {theme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
             </button>
@@ -758,27 +786,29 @@ export default function App() {
               <strong>Saha Merkezi</strong>
             </div>
             <p className="site-footer-desc">
-              İzmir&apos;de halı saha rezervasyonu, kadro kurma, oyuncu kartı ve turnuva yönetimi için
-              modern dijital futbol platformu.
+              {t(
+                "İzmir'de halı saha rezervasyonu, kadro kurma, oyuncu kartı ve turnuva yönetimi için modern dijital futbol platformu.",
+                'Modern digital football platform for turf pitch booking, tactical squad building, player cards, and tournament management in Izmir.'
+              )}
             </p>
           </div>
 
           <div className="site-footer-col">
-            <h4 className="site-footer-heading">Hızlı Menü</h4>
+            <h4 className="site-footer-heading">{t('Hızlı Menü', 'Quick Links')}</h4>
             <ul className="site-footer-links">
-              {visibleTabs.map((t) => (
-                <li key={`ft-${t.id}`}>
+              {visibleTabs.map((tabItem) => (
+                <li key={`ft-${tabItem.id}`}>
                   <button
                     type="button"
                     className="site-footer-link"
                     onClick={() => {
                       setAuthMode(null);
-                      setActiveTab(t.id);
-                      if (t.id === 'pitches') setSelectedFacilityId(null);
+                      setActiveTab(tabItem.id);
+                      if (tabItem.id === 'pitches') setSelectedFacilityId(null);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                   >
-                    {t.label}
+                    {isEn ? tabItem.labelEn : tabItem.labelTr}
                   </button>
                 </li>
               ))}
@@ -786,52 +816,54 @@ export default function App() {
           </div>
 
           <div className="site-footer-col">
-            <h4 className="site-footer-heading">İletişim &amp; Konum</h4>
+            <h4 className="site-footer-heading">{t('İletişim & Konum', 'Contact & Location')}</h4>
             <ul className="site-footer-links site-footer-meta">
-              <li>Buca, İzmir / Türkiye</li>
+              <li>{t('Buca, İzmir / Türkiye', 'Buca, Izmir / Turkey')}</li>
               <li>sahamerkezi.destek@gmail.com</li>
-              <li>7/24 Online Rezervasyon</li>
+              <li>{t('7/24 Online Rezervasyon', '24/7 Online Booking')}</li>
             </ul>
           </div>
         </div>
 
         <div className="site-footer-bottom">
-          <span>© {new Date().getFullYear()} Saha Merkezi. Tüm hakları saklıdır.</span>
+          <span>
+            © {new Date().getFullYear()} Saha Merkezi. {t('Tüm hakları saklıdır.', 'All rights reserved.')}
+          </span>
           <span>sahamerkezi.doasp.net</span>
         </div>
       </footer>
 
       {toasts.length > 0 && (
-        <div className="toast-viewport" aria-live="polite" aria-label="Bildirimler">
-          {toasts.map((t) => (
+        <div className="toast-viewport" aria-live="polite" aria-label={t('Bildirimler', 'Notifications')}>
+          {toasts.map((toastItem) => (
             <div
-              key={t.id}
+              key={toastItem.id}
               role="status"
               className={`toast-popup ${
-                t.type === 'error' ? 'toast-popup--error' : 'toast-popup--success'
+                toastItem.type === 'error' ? 'toast-popup--error' : 'toast-popup--success'
               }`}
             >
               <div className="toast-body">
                 <span className="toast-icon" aria-hidden="true">
-                  {t.type === 'error' ? (
+                  {toastItem.type === 'error' ? (
                     <AlertCircleIcon size={18} />
                   ) : (
                     <CheckCircleIcon size={18} />
                   )}
                 </span>
-                <span className="toast-text">{t.text}</span>
+                <span className="toast-text">{toastItem.text}</span>
                 <button
                   type="button"
                   className="banner-close"
-                  onClick={() => dismissToast(t.id)}
-                  aria-label="Bildirimi kapat"
+                  onClick={() => dismissToast(toastItem.id)}
+                  aria-label={t('Bildirimi kapat', 'Dismiss notification')}
                 >
                   <XIcon size={15} />
                 </button>
               </div>
               <div
                 className="toast-progress"
-                style={{ animationDuration: `${t.durationMs}ms` }}
+                style={{ animationDuration: `${toastItem.durationMs}ms` }}
               />
             </div>
           ))}

@@ -14,12 +14,7 @@ import {
   UsersIcon,
 } from './Icons';
 import { Badge, EmptyState, KpiCard, SectionCard } from './ui/Primitives';
-
-const ROLE_LABELS = {
-  Admin: 'Sistem Yöneticisi',
-  Facility_Owner: 'Tesis Sahibi',
-  Player: 'Oyuncu',
-};
+import { useI18n } from '../i18n/I18nContext';
 
 const ROLE_BADGE_TONE = {
   Admin: 'purple',
@@ -28,6 +23,12 @@ const ROLE_BADGE_TONE = {
 };
 
 export default function AdminPortalTab({ view = 'admin-overview', currentUser, notify }) {
+  const { t } = useI18n();
+  const ROLE_LABELS = {
+    Admin: t('Sistem Yöneticisi', 'System Admin'),
+    Facility_Owner: t('Tesis Sahibi', 'Facility Owner'),
+    Player: t('Oyuncu', 'Player'),
+  };
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [userSearch, setUserSearch] = useState('');
@@ -129,30 +130,30 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
       <div>
         <div className="kpi-grid">
           <KpiCard
-            label="Toplam Kullanıcı"
+            label={t('Toplam Kullanıcı', 'Total Users')}
             value={kpis.totalUsers}
-            meta={`${kpis.activePlayers} aktif oyuncu`}
+            meta={t(`${kpis.activePlayers} aktif oyuncu`, `${kpis.activePlayers} active players`)}
             icon={<UsersIcon size={20} />}
             tone="brand"
           />
           <KpiCard
-            label="Tesis Sahibi"
+            label={t('Tesis Sahibi', 'Facility Owners')}
             value={kpis.ownerCount}
-            meta="Yetkili işletme hesapları"
+            meta={t('Yetkili işletme hesapları', 'Authorized venue managers')}
             icon={<ShieldIcon size={20} />}
             tone="warning"
           />
           <KpiCard
-            label="Doğrulanmış Tesis"
+            label={t('Doğrulanmış Tesis', 'Verified Facilities')}
             value={`${kpis.verifiedFacilities} / ${kpis.totalFacilities}`}
-            meta="Yayında olan halı sahalar"
+            meta={t('Yayında olan halı sahalar', 'Published turf venues')}
             icon={<BuildingIcon size={20} />}
             tone="info"
           />
           <KpiCard
-            label="Aktif Turnuva"
+            label={t('Aktif Turnuva', 'Active Tournaments')}
             value={kpis.ongoingTournaments}
-            meta={`${kpis.totalTournaments} toplam turnuva`}
+            meta={t(`${kpis.totalTournaments} toplam turnuva`, `${kpis.totalTournaments} total tournaments`)}
             icon={<TrophyIcon size={20} />}
             tone="purple"
           />
@@ -160,8 +161,11 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
 
         {/* Facility Governance */}
         <SectionCard
-          title="Tesis Sahipliği & Onay Yönetimi"
-          subtitle="Platformdaki halı sahaların sahip atamalarını ve vitrin yayın onaylarını yönetin."
+          title={t('Tesis Sahipliği & Onay Yönetimi', 'Facility Ownership & Approval')}
+          subtitle={t(
+            'Platformdaki halı sahaların sahip atamalarını ve vitrin yayın onaylarını yönetin.',
+            'Manage facility owner assignments and public listing approvals across the platform.'
+          )}
           icon={<BuildingIcon size={18} />}
           actions={
             <button
@@ -171,28 +175,31 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
               disabled={loading}
             >
               <RefreshIcon size={14} />
-              <span>Yenile</span>
+              <span>{t('Yenile', 'Refresh')}</span>
             </button>
           }
         >
           {facilities.length === 0 ? (
             <EmptyState
               icon={<BuildingIcon size={22} />}
-              title="Kayıtlı tesis bulunamadı"
-              description="Sistemde yönetilecek halı saha tesisi görünmüyor."
+              title={t('Kayıtlı tesis bulunamadı', 'No facilities found')}
+              description={t(
+                'Sistemde yönetilecek halı saha tesisi görünmüyor.',
+                'There are currently no registered turf facilities to manage.'
+              )}
             />
           ) : (
             <div className="data-table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Tesis</th>
-                    <th>Konum</th>
-                    <th className="text-right">Aktif Saha</th>
-                    <th className="text-right">Turnuva</th>
-                    <th>Yetkili Sahip</th>
-                    <th>Yayın Durumu</th>
-                    <th className="text-right">İşlem</th>
+                    <th>{t('Tesis', 'Facility')}</th>
+                    <th>{t('Konum', 'Location')}</th>
+                    <th className="text-right">{t('Aktif Saha', 'Active Pitches')}</th>
+                    <th className="text-right">{t('Turnuva', 'Tournaments')}</th>
+                    <th>{t('Yetkili Sahip', 'Assigned Owner')}</th>
+                    <th>{t('Yayın Durumu', 'Publish Status')}</th>
+                    <th className="text-right">{t('İşlem', 'Action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -214,7 +221,7 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
                         <td className="text-right tabular-nums">{fac.tournamentCount}</td>
                         <td>
                           <select
-                            aria-label={`${fac.facilityName} sahibi`}
+                            aria-label={`${fac.facilityName} ${t('sahibi', 'owner')}`}
                             className="select select-sm"
                             value={draft.ownerId}
                             onChange={(e) =>
@@ -249,7 +256,11 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
                                 }))
                               }
                             />
-                            <span>{draft.isVerified ? 'Onaylı (Yayında)' : 'Taslak / Gizli'}</span>
+                            <span>
+                              {draft.isVerified
+                                ? t('Onaylı (Yayında)', 'Verified (Live)')
+                                : t('Taslak / Gizli', 'Draft / Hidden')}
+                            </span>
                           </label>
                         </td>
                         <td className="text-right">
@@ -261,7 +272,9 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
                           >
                             <CheckCircleIcon size={13} />
                             <span>
-                              {busyKey === `fac-${fac.facilityId}` ? 'Kaydediliyor...' : 'Kaydet'}
+                              {busyKey === `fac-${fac.facilityId}`
+                                ? t('Kaydediliyor...', 'Saving...')
+                                : t('Kaydet', 'Save')}
                             </span>
                           </button>
                         </td>
@@ -276,14 +289,17 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
 
         {/* User Account Management */}
         <SectionCard
-          title="Kullanıcı & Hesap Yönetimi"
-          subtitle="Tüm hesapları rolüne göre filtreleyin, aktiflik durumunu yönetin."
+          title={t('Kullanıcı & Hesap Yönetimi', 'User & Account Management')}
+          subtitle={t(
+            'Tüm hesapları rolüne göre filtreleyin, aktiflik durumunu yönetin.',
+            'Filter accounts by role and manage active/suspended account status.'
+          )}
           icon={<UsersIcon size={18} />}
         >
           <div className="filter-bar" style={{ marginBottom: '14px' }}>
             <div className="filter-field filter-grow">
               <label htmlFor="admin-user-search" className="field-label">
-                Kullanıcı Ara
+                {t('Kullanıcı Ara', 'Search Users')}
               </label>
               <div style={{ position: 'relative' }}>
                 <SearchIcon
@@ -302,7 +318,7 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
                   type="text"
                   className="input"
                   style={{ paddingLeft: '36px' }}
-                  placeholder="Ad, @kullanıcı veya e-posta..."
+                  placeholder={t('Ad, @kullanıcı veya e-posta...', 'Name, @username, or email...')}
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                 />
@@ -310,7 +326,7 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
             </div>
             <div className="filter-field">
               <label htmlFor="admin-role-filter" className="field-label">
-                Rol Filtresi
+                {t('Rol Filtresi', 'Role Filter')}
               </label>
               <select
                 id="admin-role-filter"
@@ -318,10 +334,12 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
               >
-                <option value="ALL">Tüm Roller ({users.length})</option>
-                <option value="Player">Oyuncu</option>
-                <option value="Facility_Owner">Tesis Sahibi</option>
-                <option value="Admin">Yönetici</option>
+                <option value="ALL">
+                  {t(`Tüm Roller (${users.length})`, `All Roles (${users.length})`)}
+                </option>
+                <option value="Player">{t('Oyuncu', 'Player')}</option>
+                <option value="Facility_Owner">{t('Tesis Sahibi', 'Facility Owner')}</option>
+                <option value="Admin">{t('Yönetici', 'Admin')}</option>
               </select>
             </div>
           </div>
@@ -330,12 +348,12 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Ad Soyad / Kullanıcı Adı</th>
-                  <th>E-Posta & Telefon</th>
-                  <th>Rol</th>
-                  <th>Kayıt Tarihi</th>
-                  <th>Durum</th>
-                  <th className="text-right">İşlem</th>
+                  <th>{t('Ad Soyad / Kullanıcı Adı', 'Name / Username')}</th>
+                  <th>{t('E-Posta & Telefon', 'Email & Phone')}</th>
+                  <th>{t('Rol', 'Role')}</th>
+                  <th>{t('Kayıt Tarihi', 'Joined')}</th>
+                  <th>{t('Durum', 'Status')}</th>
+                  <th className="text-right">{t('İşlem', 'Action')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -359,12 +377,12 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
                       <td className="tabular-nums">{u.createdAt}</td>
                       <td>
                         <Badge variant={u.isActive ? 'brand' : 'danger'}>
-                          {u.isActive ? 'Aktif' : 'Askıda'}
+                          {u.isActive ? t('Aktif', 'Active') : t('Askıda', 'Suspended')}
                         </Badge>
                       </td>
                       <td className="text-right">
                         {isSelf ? (
-                          <span className="section-subtitle">Aktif Oturum</span>
+                          <span className="section-subtitle">{t('Aktif Oturum', 'Current Session')}</span>
                         ) : (
                           <button
                             type="button"
@@ -375,10 +393,10 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
                             onClick={() => handleToggleUserStatus(u)}
                           >
                             {busyKey === `usr-${u.userId}`
-                              ? 'İşleniyor...'
+                              ? t('İşleniyor...', 'Processing...')
                               : u.isActive
-                              ? 'Askıya Al'
-                              : 'Aktifleştir'}
+                              ? t('Askıya Al', 'Suspend')
+                              : t('Aktifleştir', 'Activate')}
                           </button>
                         )}
                       </td>
@@ -398,30 +416,30 @@ export default function AdminPortalTab({ view = 'admin-overview', currentUser, n
     <div>
       <div className="kpi-grid">
         <KpiCard
-          label="Toplam Kullanıcı"
+          label={t('Toplam Kullanıcı', 'Total Users')}
           value={kpis.totalUsers}
-          meta={`${kpis.activePlayers} aktif oyuncu`}
+          meta={t(`${kpis.activePlayers} aktif oyuncu`, `${kpis.activePlayers} active players`)}
           icon={<UsersIcon size={20} />}
           tone="brand"
         />
         <KpiCard
-          label="Aktif Rezervasyon"
+          label={t('Aktif Rezervasyon', 'Active Reservations')}
           value={kpis.activeReservations}
-          meta="Onaylı & bekleyen maçlar"
+          meta={t('Onaylı & bekleyen maçlar', 'Confirmed & pending bookings')}
           icon={<CalendarIcon size={20} />}
           tone="info"
         />
         <KpiCard
-          label="Doğrulanmış Tesis"
+          label={t('Doğrulanmış Tesis', 'Verified Facilities')}
           value={`${kpis.verifiedFacilities} / ${kpis.totalFacilities}`}
-          meta={`${kpis.ownerCount} tesis yöneticisi`}
+          meta={t(`${kpis.ownerCount} tesis yöneticisi`, `${kpis.ownerCount} venue managers`)}
           icon={<DatabaseIcon size={20} />}
           tone="warning"
         />
         <KpiCard
-          label="Aktif Turnuva"
+          label={t('Aktif Turnuva', 'Active Tournaments')}
           value={kpis.ongoingTournaments}
-          meta={`${kpis.totalTournaments} toplam organizasyon`}
+          meta={t(`${kpis.totalTournaments} toplam organizasyon`, `${kpis.totalTournaments} total tournaments`)}
           icon={<TerminalIcon size={20} />}
           tone="purple"
         />

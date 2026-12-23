@@ -473,6 +473,44 @@ textarea {
   color: var(--header-text);
 }
 
+.lang-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface-subtle);
+  color: var(--header-muted);
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui);
+}
+
+.lang-toggle-btn:hover {
+  background-color: var(--bg-surface-muted);
+  color: var(--header-text);
+}
+
+.lang-toggle-code {
+  opacity: 0.5;
+  transition: opacity var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+}
+
+.lang-toggle-code.active {
+  opacity: 1;
+  color: var(--brand-text);
+}
+
+.lang-toggle-sep {
+  opacity: 0.35;
+}
+
 /* ==========================================================================
    Main Container & Scrimmed Contextual Hero Strip
    ========================================================================== */

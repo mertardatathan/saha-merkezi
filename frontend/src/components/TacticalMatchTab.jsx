@@ -23,6 +23,7 @@ import {
 } from './Icons';
 import { Badge, EmptyState, OvrFormDelta, SectionCard } from './ui/Primitives';
 import { exportMatchSquadStoryPng } from '../utils/storyExport';
+import { useI18n } from '../i18n/I18nContext';
 
 const TEAM_SIZE_OPTIONS = [
   { size: 5, label: '5v5 (Takım Başı 5)' },
@@ -373,6 +374,16 @@ export default function TacticalMatchTab({
   notify,
   onDataChanged,
 }) {
+  const { lang, isEn, t } = useI18n();
+  const teamSizeOptions = [
+    { size: 5, label: t('5v5 (Takım Başı 5)', '5v5 (5 per side)') },
+    { size: 6, label: t('6v6 (Takım Başı 6)', '6v6 (6 per side)') },
+    { size: 7, label: t('7v7 (Takım Başı 7)', '7v7 (7 per side)') },
+    { size: 8, label: t('8v8 (Takım Başı 8)', '8v8 (8 per side)') },
+    { size: 9, label: t('9v9 (Takım Başı 9)', '9v9 (9 per side)') },
+    { size: 10, label: t('10v10 (Takım Başı 10)', '10v10 (10 per side)') },
+    { size: 11, label: t('11v11 (Takım Başı 11)', '11v11 (11 per side)') },
+  ];
   const [matches, setMatches] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
 
@@ -686,7 +697,13 @@ export default function TacticalMatchTab({
         teamBFormation: nextFormB,
       });
       setDetail(updated);
-      notify('success', `${nextSize}v${nextSize} formatı kaydedildi; mevcut oyuncu dizilimi korundu.`);
+      notify(
+        'success',
+        t(
+          `${nextSize}v${nextSize} formatı kaydedildi; mevcut oyuncu dizilimi korundu.`,
+          `${nextSize}v${nextSize} format saved; existing player positions preserved.`
+        )
+      );
       await loadMatches();
     } catch (err) {
       notify('error', err.message);
@@ -732,7 +749,13 @@ export default function TacticalMatchTab({
         teamBFormation: nextFormB,
       });
       setDetail(updated);
-      notify('success', `${side === 'A' ? toTrUpper(summary.teamAName) : toTrUpper(summary.teamBName)} dizilişi ${nextPreset} olarak güncellendi.`);
+      notify(
+        'success',
+        t(
+          `${side === 'A' ? toTrUpper(summary.teamAName) : toTrUpper(summary.teamBName)} dizilişi ${nextPreset} olarak güncellendi.`,
+          `${side === 'A' ? toTrUpper(summary.teamAName) : toTrUpper(summary.teamBName)} formation updated to ${nextPreset}.`
+        )
+      );
       await loadMatches();
     } catch (err) {
       notify('error', err.message);
@@ -864,7 +887,10 @@ export default function TacticalMatchTab({
       });
       setDetail(updated);
       setSlotModal(null);
-      notify('success', 'Oyuncu pozisyonu ve saha payları güncellendi.');
+      notify(
+        'success',
+        t('Oyuncu pozisyonu ve saha payları güncellendi.', 'Player position and split pitch fees updated.')
+      );
       await loadMatches();
       onDataChanged();
     } catch (err) {
@@ -912,8 +938,11 @@ export default function TacticalMatchTab({
       notify(
         'success',
         nextIsCaptain
-          ? `${teamSide === 'A' ? toTrUpper(summary.teamAName) : toTrUpper(summary.teamBName)} takım kaptanı atandı.`
-          : 'Oyuncunun kaptanlığı kaldırıldı.'
+          ? t(
+              `${teamSide === 'A' ? toTrUpper(summary.teamAName) : toTrUpper(summary.teamBName)} takım kaptanı atandı.`,
+              `${teamSide === 'A' ? toTrUpper(summary.teamAName) : toTrUpper(summary.teamBName)} team captain assigned.`
+            )
+          : t('Oyuncunun kaptanlığı kaldırıldı.', 'Player captaincy removed.')
       );
       await loadMatches();
     } catch (err) {
@@ -951,7 +980,13 @@ export default function TacticalMatchTab({
       const inv = activeInviteCode || summary.inviteCode || '';
       const updated = await api.joinMatchPool(summary.matchId, inv);
       setDetail(updated);
-      notify('success', 'Kadro havuzuna katıldınız! Artık sahadaki boş slotlardan birine geçebilirsiniz.');
+      notify(
+        'success',
+        t(
+          'Kadro havuzuna katıldınız! Artık sahadaki boş slotlardan birine geçebilirsiniz.',
+          'Joined the squad pool! You can now claim any open slot on the pitch.'
+        )
+      );
       await loadMatches();
       onDataChanged();
     } catch (err) {
@@ -967,7 +1002,12 @@ export default function TacticalMatchTab({
     try {
       const updated = await api.leaveMatchPool(summary.matchId, playerId);
       setDetail(updated);
-      notify('success', playerId === currentUser.userId ? 'Kadro havuzundan ayrıldınız.' : 'Oyuncu havuzdan çıkarıldı.');
+      notify(
+        'success',
+        playerId === currentUser.userId
+          ? t('Kadro havuzundan ayrıldınız.', 'You left the squad pool.')
+          : t('Oyuncu havuzdan çıkarıldı.', 'Player removed from the squad pool.')
+      );
       await loadMatches();
       onDataChanged();
     } catch (err) {
@@ -992,7 +1032,13 @@ export default function TacticalMatchTab({
         inviteCode: inv || null,
       });
       setDetail(updated);
-      notify('success', `${side === 'A' ? summary.teamAName : summary.teamBName} • ${badge} slotuna geçtiniz.`);
+      notify(
+        'success',
+        t(
+          `${side === 'A' ? summary.teamAName : summary.teamBName} • ${badge} slotuna geçtiniz.`,
+          `Claimed ${badge} slot for ${side === 'A' ? summary.teamAName : summary.teamBName}.`
+        )
+      );
       await loadMatches();
       onDataChanged();
     } catch (err) {
@@ -1008,7 +1054,7 @@ export default function TacticalMatchTab({
     const shareUrl = `${window.location.origin}/?tab=matches&match=${summary.matchId}&invite=${encodeURIComponent(code)}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      notify('success', 'Maç davet linki panoya kopyalandı!');
+      notify('success', t('Maç davet linki panoya kopyalandı!', 'Match invite link copied!'));
     } catch {
       notify('error', shareUrl);
     }
@@ -1018,7 +1064,13 @@ export default function TacticalMatchTab({
     if (!isOrganizer) return;
     try {
       await api.updatePaymentStatus(rosterId, { paymentStatus });
-      notify('success', 'Ödeme durumu güncellendi ve kişi başı ücretler yeniden hesaplandı.');
+      notify(
+        'success',
+        t(
+          'Ödeme durumu güncellendi ve kişi başı ücretler yeniden hesaplandı.',
+          'Payment status updated and per-player fees recalculated.'
+        )
+      );
       await loadDetail(summary.matchId);
       onDataChanged();
     } catch (err) {
@@ -1064,7 +1116,13 @@ export default function TacticalMatchTab({
       });
       setDetail(updated);
       setCompleteModalOpen(false);
-      notify('success', 'Maç tamamlandı! Oyuncular artık 1.0–10.0 arası maç sonu puanı verebilir.');
+      notify(
+        'success',
+        t(
+          'Maç tamamlandı! Oyuncular artık 1.0–10.0 arası maç sonu puanı verebilir.',
+          'Match completed! Players can now submit post-match ratings (1.0–10.0).'
+        )
+      );
       await loadMatches();
       onDataChanged();
     } catch (err) {
@@ -1095,7 +1153,10 @@ export default function TacticalMatchTab({
       setDetail(updated);
       notify(
         'success',
-        'Maç sonu puanlarınız kaydedildi; oyuncu OVR ve güvenilirlik dengeleri güncellendi.'
+        t(
+          'Maç sonu puanlarınız kaydedildi; oyuncu OVR ve güvenilirlik dengeleri güncellendi.',
+          'Post-match ratings saved; player OVR form and reliability updated.'
+        )
       );
       await loadMatches();
       onDataChanged();
@@ -1123,7 +1184,7 @@ export default function TacticalMatchTab({
         ovrDelta: p.ovrDelta ?? 0,
         district: p.district || 'Buca',
         avatarUrl: p.avatarUrl,
-        sourceTag: 'Kadro Havuzunda',
+        sourceTag: t('Kadro Havuzunda', 'In Squad Pool'),
       });
     });
 
@@ -1142,7 +1203,7 @@ export default function TacticalMatchTab({
         ovrDelta: selfProfile?.ovrDelta ?? currentUser.ovrDelta ?? 0,
         district: selfProfile?.district || currentUser.district || 'Buca',
         avatarUrl: selfProfile?.avatarUrl || currentUser.avatarUrl || null,
-        sourceTag: 'Siz (Organizatör)',
+        sourceTag: t('Siz (Organizatör)', 'You (Organizer)'),
       });
     }
 
@@ -1160,7 +1221,7 @@ export default function TacticalMatchTab({
           ovrDelta: f.ovrDelta ?? 0,
           district: f.district,
           avatarUrl: f.avatarUrl,
-          sourceTag: 'Arkadaş',
+          sourceTag: t('Arkadaş', 'Friend'),
         });
       }
     });
@@ -1176,13 +1237,13 @@ export default function TacticalMatchTab({
           overallRating: r.overallRating,
           district: r.district || 'Buca',
           avatarUrl: r.avatarUrl,
-          sourceTag: 'Kadroda Mevcut',
+          sourceTag: t('Kadroda Mevcut', 'On Pitch'),
         });
       }
     });
 
     return Array.from(byId.values());
-  }, [currentUser, summary, players, friends, roster, pool]);
+  }, [currentUser, summary, players, friends, roster, pool, isEn]);
 
   // =========================================================================
   // VIEW 1: Match List ("Tüm Maçlar" vs "Maçlarım" → "Aktif / Geçmiş Maçlarım")
@@ -1190,16 +1251,22 @@ export default function TacticalMatchTab({
   if (!selectedMatchId) {
     return (
       <SectionCard
-        title={matchScope === 'mine' ? 'Maçlarım' : 'Tüm Maçlar'}
+        title={matchScope === 'mine' ? t('Maçlarım', 'My Matches') : t('Tüm Maçlar', 'All Matches')}
         subtitle={
           matchScope === 'mine'
-            ? 'Rezerve ettiğiniz veya kadrosunda bulunduğunuz aktif ve geçmiş maçlarınız.'
-            : 'Platformdaki tüm halı saha maçlarını listeleyin; kadro ve yatay saha dizilişini açmak için bir maça tıklayın.'
+            ? t(
+                'Rezerve ettiğiniz veya kadrosunda bulunduğunuz aktif ve geçmiş maçlarınız.',
+                'Active and past matches you booked or joined as a player.'
+              )
+            : t(
+                'Platformdaki tüm halı saha maçlarını listeleyin; kadro ve yatay saha dizilişini açmak için bir maça tıklayın.',
+                'Browse all scheduled matches; click any match to open its tactical squad board.'
+              )
         }
         icon={<PitchIcon size={18} />}
         actions={
           matchScope === 'mine' ? (
-            <div className="my-matches-tabs" role="tablist" aria-label="Maçlarım durum filtresi">
+            <div className="my-matches-tabs" role="tablist" aria-label={t('Maçlarım durum filtresi', 'My Matches filter')}>
               <button
                 type="button"
                 role="tab"
@@ -1209,7 +1276,7 @@ export default function TacticalMatchTab({
                 }`}
                 onClick={() => setMyMatchesFilter('active')}
               >
-                Aktif Maçlarım ({activeMyMatches.length})
+                {t('Aktif Maçlarım', 'Active Matches')} ({activeMyMatches.length})
               </button>
               <button
                 type="button"
@@ -1220,13 +1287,13 @@ export default function TacticalMatchTab({
                 }`}
                 onClick={() => setMyMatchesFilter('past')}
               >
-                Geçmiş Maçlarım ({pastMyMatches.length})
+                {t('Geçmiş Maçlarım', 'Past Matches')} ({pastMyMatches.length})
               </button>
             </div>
           ) : (
             <div className="section-actions">
               <Badge variant="neutral" className="tabular-nums">
-                {matches.length} Maç
+                {matches.length} {t('Maç', 'Matches')}
               </Badge>
               {currentUser && onScopeChange && (
                 <button
@@ -1234,7 +1301,7 @@ export default function TacticalMatchTab({
                   className="btn btn-outline btn-sm"
                   onClick={() => onScopeChange('mine')}
                 >
-                  Maçlarıma Git
+                  {t('Maçlarıma Git', 'Go to My Matches')}
                 </button>
               )}
             </div>
@@ -1246,9 +1313,12 @@ export default function TacticalMatchTab({
         ) : matchScope === 'mine' && !currentUser ? (
           <EmptyState
             icon={<UsersIcon size={22} />}
-            title="Maçlarınızı görmek için giriş yapın"
-            description="Rezerve ettiğiniz veya kadrosunda yer aldığınız aktif ve geçmiş maçları burada görüntüleyebilirsiniz."
-            actionLabel="Giriş Yap"
+            title={t('Maçlarınızı görmek için giriş yapın', 'Sign in to view your matches')}
+            description={t(
+              'Rezerve ettiğiniz veya kadrosunda yer aldığınız aktif ve geçmiş maçları burada görüntüleyebilirsiniz.',
+              'View active and past matches you organized or played in.'
+            )}
+            actionLabel={t('Giriş Yap', 'Sign In')}
             onAction={() => onOpenAuth && onOpenAuth('login')}
           />
         ) : displayedMatches.length === 0 ? (
@@ -1257,14 +1327,17 @@ export default function TacticalMatchTab({
             title={
               matchScope === 'mine'
                 ? myMatchesFilter === 'past'
-                  ? 'Henüz geçmiş maçınız bulunmuyor'
-                  : 'Aktif maçınız bulunmuyor'
-                : 'Henüz kayıtlı maç bulunmuyor'
+                  ? t('Henüz geçmiş maçınız bulunmuyor', 'No past matches yet')
+                  : t('Aktif maçınız bulunmuyor', 'No active matches')
+                : t('Henüz kayıtlı maç bulunmuyor', 'No matches found')
             }
             description={
               matchScope === 'mine'
-                ? 'Halı Sahalar sekmesinden rezervasyon yaptığınızda veya bir kadroya eklendiğinizde burada listelenir.'
-                : 'Henüz oluşturulmuş bir halı saha maçı yok.'
+                ? t(
+                    'Halı Sahalar sekmesinden rezervasyon yaptığınızda veya bir kadroya eklendiğinizde burada listelenir.',
+                    'Matches appear here once you book a pitch slot or join a squad.'
+                  )
+                : t('Henüz oluşturulmuş bir halı saha maçı yok.', 'No turf matches have been scheduled yet.')
             }
           />
         ) : (
@@ -1301,20 +1374,20 @@ export default function TacticalMatchTab({
                         </Badge>
                         {m.matchStatus === 'Completed' && m.teamAScore != null ? (
                           <Badge variant="brand" className="tabular-nums">
-                            Skor: {m.teamAScore} - {m.teamBScore}
+                            {t('Skor:', 'Score:')} {m.teamAScore} - {m.teamBScore}
                           </Badge>
                         ) : (
                           <Badge variant={m.isPast ? 'neutral' : 'brand'} dot>
-                            {m.isPast ? 'Geçmiş Maç' : 'Aktif Maç'}
+                            {m.isPast ? t('Geçmiş Maç', 'Past Match') : t('Aktif Maç', 'Active Match')}
                           </Badge>
                         )}
                         {isMineOrganizer && (
                           <Badge variant="warning" icon={<ShieldIcon size={11} />}>
-                            Rezervasyon Sizin (Düzenlenebilir)
+                            {t('Rezervasyon Sizin (Düzenlenebilir)', 'Your Booking (Editable)')}
                           </Badge>
                         )}
                         {!isMineOrganizer && isParticipant && (
-                          <Badge variant="info">Kadrodayım</Badge>
+                          <Badge variant="info">{t('Kadrodayım', 'In Squad')}</Badge>
                         )}
                       </div>
                     </div>
@@ -1327,7 +1400,7 @@ export default function TacticalMatchTab({
                         <CalendarIcon size={13} /> {m.reservationDate} • {m.startTime}–{m.endTime}
                       </span>
                       <span>
-                        <UsersIcon size={13} /> Rezerve Eden: <strong>{m.organizerName}</strong>
+                        <UsersIcon size={13} /> {t('Rezerve Eden:', 'Organizer:')} <strong>{m.organizerName}</strong>
                       </span>
                     </div>
                   </div>
@@ -1337,10 +1410,10 @@ export default function TacticalMatchTab({
                       <span className="match-cap-val">
                         {totalAssigned}/{m.maxPlayers}
                       </span>
-                      <span className="match-cap-lbl">Oyuncu</span>
+                      <span className="match-cap-lbl">{t('Oyuncu', 'Players')}</span>
                     </div>
                     <span className="match-row-cta">
-                      <span>Kadro &amp; Saha</span>
+                      <span>{t('Kadro & Saha', 'Squad & Pitch')}</span>
                       <ChevronRightIcon size={16} />
                     </span>
                   </div>
@@ -1575,7 +1648,11 @@ export default function TacticalMatchTab({
           onClick={() => setSelectedMatchId(null)}
         >
           <ArrowLeftIcon size={15} />
-          <span>{matchScope === 'mine' ? 'Maçlarıma Dön' : 'Maç Listesine Dön'}</span>
+          <span>
+            {matchScope === 'mine'
+              ? t('Maçlarıma Dön', 'Back to My Matches')
+              : t('Maç Listesine Dön', 'Back to Matches')}
+          </span>
         </button>
 
         <div className="detail-topbar-actions">
@@ -1588,7 +1665,7 @@ export default function TacticalMatchTab({
                   onClick={handleCopyInviteLink}
                 >
                   <CopyIcon size={14} />
-                  <span>Davet Linkini Kopyala</span>
+                  <span>{t('Davet Linkini Kopyala', 'Copy Invite Link')}</span>
                 </button>
               )}
               <button
@@ -1616,21 +1693,32 @@ export default function TacticalMatchTab({
                       effectiveTeamSize,
                       universalGrid: UNIVERSAL_FM_GRID,
                       getEffectiveSlotY,
+                      lang,
                     });
-                    notify('success', 'Maç kadrosu Story / WhatsApp (PNG) olarak indirildi.');
+                    notify(
+                      'success',
+                      t(
+                        'Maç kadrosu Story / WhatsApp (PNG) olarak indirildi.',
+                        'Match squad downloaded as Story / WhatsApp PNG.'
+                      )
+                    );
                   } catch (err) {
-                    notify('error', err?.message || 'Kadro görseli oluşturulamadı.');
+                    notify('error', err?.message || t('Kadro görseli oluşturulamadı.', 'Could not generate squad image.'));
                   } finally {
                     setExportingStory(false);
                   }
                 }}
               >
                 <DownloadIcon size={14} />
-                <span>{exportingStory ? 'Hazırlanıyor...' : 'Story / Kadro İndir'}</span>
+                <span>
+                  {exportingStory
+                    ? t('Hazırlanıyor...', 'Exporting...')
+                    : t('Story / Kadro İndir', 'Download Story PNG')}
+                </span>
               </button>
               {summary.matchStatus === 'Completed' ? (
                 <Badge variant="brand" icon={<TrophyIcon size={12} />} className="tabular-nums">
-                  Tamamlandı ({summary.teamAScore ?? 0} : {summary.teamBScore ?? 0})
+                  {t('Tamamlandı', 'Completed')} ({summary.teamAScore ?? 0} : {summary.teamBScore ?? 0})
                 </Badge>
               ) : isOrganizer ? (
                 <button
@@ -1639,17 +1727,23 @@ export default function TacticalMatchTab({
                   onClick={openCompleteMatchModal}
                 >
                   <CheckCircleIcon size={14} />
-                  <span>Maçı Bitir &amp; Skoru Kaydet</span>
+                  <span>{t('Maçı Bitir & Skoru Kaydet', 'Complete Match & Save Score')}</span>
                 </button>
               ) : null}
               {!isOrganizer && !isCaptainA && !isCaptainB && (
                 <Badge variant="neutral" icon={<LockIcon size={12} />}>
-                  Salt Okunur • Organizatör: {summary.organizerName}
+                  {t('Salt Okunur • Organizatör:', 'Read-Only • Organizer:')} {summary.organizerName}
                 </Badge>
               )}
               {!isOrganizer && (isCaptainA || isCaptainB) && (
                 <Badge variant="warning" icon={<StarIcon size={12} />}>
-                  Kaptan ({isCaptainA && isCaptainB ? 'A & B' : isCaptainA ? toTrUpper(summary.teamAName) : toTrUpper(summary.teamBName)})
+                  {t('Kaptan', 'Captain')} (
+                  {isCaptainA && isCaptainB
+                    ? 'A & B'
+                    : isCaptainA
+                    ? toTrUpper(summary.teamAName)
+                    : toTrUpper(summary.teamBName)}
+                  )
                 </Badge>
               )}
             </>
@@ -1958,7 +2052,7 @@ export default function TacticalMatchTab({
             <div className="tactical-toolbar tactical-toolbar--below">
               <div className="field-group">
                 <label htmlFor="match-team-size" className="field-label">
-                  Maç Formatı (Kaç Kişilik)
+                  {t('Maç Formatı (Kaç Kişilik)', 'Match Format (Players/Side)')}
                 </label>
                 <select
                   id="match-team-size"
@@ -1967,7 +2061,7 @@ export default function TacticalMatchTab({
                   value={effectiveTeamSize}
                   onChange={(e) => handleTeamSizeChange(Number(e.target.value))}
                 >
-                  {TEAM_SIZE_OPTIONS.map((opt) => (
+                  {teamSizeOptions.map((opt) => (
                     <option key={opt.size} value={opt.size}>
                       {opt.label}
                     </option>
@@ -1977,7 +2071,7 @@ export default function TacticalMatchTab({
 
               <div className="field-group">
                 <label htmlFor="form-a-select" className="field-label">
-                  {toTrUpper(summary.teamAName)} Dizilişi
+                  {toTrUpper(summary.teamAName)} {t('Dizilişi', 'Formation')}
                 </label>
                 <select
                   id="form-a-select"
@@ -1996,7 +2090,7 @@ export default function TacticalMatchTab({
 
               <div className="field-group">
                 <label htmlFor="form-b-select" className="field-label">
-                  {toTrUpper(summary.teamBName)} Dizilişi
+                  {toTrUpper(summary.teamBName)} {t('Dizilişi', 'Formation')}
                 </label>
                 <select
                   id="form-b-select"
@@ -2021,14 +2115,25 @@ export default function TacticalMatchTab({
                   <div>
                     <div className="squad-pool-title">
                       <UsersIcon size={16} />
-                      <span>Kadro Havuzu ({pool.length})</span>
+                      <span>
+                        {t('Kadro Havuzu', 'Squad Pool')} ({pool.length})
+                      </span>
                     </div>
                     <p className="section-subtitle">
                       {myPoolEntry
-                        ? 'Havuzdasınız! Sahadaki boş (+) slotlardan birine tıklayarak doğrudan kadroya geçebilirsiniz.'
+                        ? t(
+                            'Havuzdasınız! Sahadaki boş (+) slotlardan birine tıklayarak doğrudan kadroya geçebilirsiniz.',
+                            'You are in the pool! Click any open (+) slot on the pitch to claim your spot.'
+                          )
                         : myRosterEntry
-                        ? 'Sahadasınız. İsterseniz başka bir boş (+) slota geçebilir veya havuza çekilebilirsiniz.'
-                        : 'Maç davet linkiyle kadro havuzuna katılıp ardından sahadaki boş bir slota geçebilirsiniz.'}
+                        ? t(
+                            'Sahadasınız. İsterseniz başka bir boş (+) slota geçebilir veya havuza çekilebilirsiniz.',
+                            'You are on the pitch. Switch to another open (+) slot or move to the pool anytime.'
+                          )
+                        : t(
+                            'Maç davet linkiyle kadro havuzuna katılıp ardından sahadaki boş bir slota geçebilirsiniz.',
+                            'Join the squad pool via invite link and pick an available slot on the pitch.'
+                          )}
                     </p>
                   </div>
 
@@ -2040,7 +2145,7 @@ export default function TacticalMatchTab({
                         onClick={handleCopyInviteLink}
                       >
                         <CopyIcon size={14} />
-                        <span>Maç Linkini Paylaş</span>
+                        <span>{t('Maç Linkini Paylaş', 'Share Match Link')}</span>
                       </button>
                     )}
 
@@ -2051,7 +2156,7 @@ export default function TacticalMatchTab({
                         onClick={() => onOpenAuth && onOpenAuth('login')}
                       >
                         <UserPlusIcon size={14} />
-                        <span>Giriş Yap &amp; Havuza Katıl</span>
+                        <span>{t('Giriş Yap & Havuza Katıl', 'Sign In & Join Pool')}</span>
                       </button>
                     )}
 
@@ -2063,7 +2168,11 @@ export default function TacticalMatchTab({
                         onClick={handleJoinPool}
                       >
                         <UserPlusIcon size={14} />
-                        <span>{poolBusy ? 'Katılınıyor...' : 'Kadro Havuzuna Katıl'}</span>
+                        <span>
+                          {poolBusy
+                            ? t('Katılınıyor...', 'Joining...')
+                            : t('Kadro Havuzuna Katıl', 'Join Squad Pool')}
+                        </span>
                       </button>
                     )}
 
@@ -2074,7 +2183,7 @@ export default function TacticalMatchTab({
                         disabled={poolBusy}
                         onClick={handleJoinPool}
                       >
-                        <span>Havuza Geç</span>
+                        <span>{t('Havuza Geç', 'Move to Pool')}</span>
                       </button>
                     )}
 
@@ -2086,7 +2195,7 @@ export default function TacticalMatchTab({
                         onClick={() => handleLeavePool(currentUser.userId)}
                       >
                         <TrashIcon size={13} />
-                        <span>Havuzdan Ayrıl</span>
+                        <span>{t('Havuzdan Ayrıl', 'Leave Pool')}</span>
                       </button>
                     )}
                   </div>
@@ -2102,12 +2211,14 @@ export default function TacticalMatchTab({
                   return (
                     <div className="pool-add-friend-bar">
                       <select
-                        aria-label="Havuza eklenecek arkadaş"
+                        aria-label={t('Havuza eklenecek arkadaş', 'Friend to add to pool')}
                         className="select select-sm"
                         value={poolAddPlayerId}
                         onChange={(e) => setPoolAddPlayerId(e.target.value)}
                       >
-                        <option value="">Arkadaşlarından havuza oyuncu seç...</option>
+                        <option value="">
+                          {t('Arkadaşlarından havuza oyuncu seç...', 'Select a friend to add to pool...')}
+                        </option>
                         {poolableFriends.map((f) => (
                           <option key={f.userId} value={f.userId}>
                             {f.fullName} (@{f.username}) • {f.overallRating} OVR
@@ -2121,7 +2232,7 @@ export default function TacticalMatchTab({
                         onClick={handleAddFriendToPool}
                       >
                         <UserPlusIcon size={13} />
-                        <span>Havuza Ekle</span>
+                        <span>{t('Havuza Ekle', 'Add to Pool')}</span>
                       </button>
                     </div>
                   );
@@ -2148,8 +2259,8 @@ export default function TacticalMatchTab({
                           <button
                             type="button"
                             className="banner-close"
-                            title="Havuzdan çıkar"
-                            aria-label={`${p.fullName} havuzdan çıkar`}
+                            title={t('Havuzdan çıkar', 'Remove from pool')}
+                            aria-label={`${p.fullName} ${t('havuzdan çıkar', 'remove from pool')}`}
                             onClick={() => handleLeavePool(p.playerId)}
                           >
                             <XIcon size={14} />
@@ -2166,13 +2277,19 @@ export default function TacticalMatchTab({
           {/* Post-Match 1.0 - 10.0 Peer Rating & Calibration Panel */}
           {summary.matchStatus === 'Completed' && (
             <SectionCard
-              title="Maç Sonu Oyuncu Puanlaması (1.0 – 10.0) & Reyting Kalibrasyonu"
-              subtitle="Maç sonrası verilen puanlar, oyuncuların kendi belirlediği kart iddiasıyla karşılaştırılarak OVR ve Güvenilirlik puanlarını dengeli biçimde günceller."
+              title={t(
+                'Maç Sonu Oyuncu Puanlaması (1.0 – 10.0) & Reyting Kalibrasyonu',
+                'Post-Match Player Ratings (1.0 – 10.0) & OVR Calibration'
+              )}
+              subtitle={t(
+                'Maç sonrası verilen puanlar, oyuncuların kendi belirlediği kart iddiasıyla karşılaştırılarak OVR ve Güvenilirlik puanlarını dengeli biçimde günceller.',
+                'Peer ratings are compared against each player’s self-declared card OVR to calibrate form (-2..+2) and reliability.'
+              )}
               icon={<StarIcon size={18} />}
               actions={
                 <div className="section-actions">
                   <Badge variant="brand" className="tabular-nums">
-                    Final Skoru: {summary.teamAName} {summary.teamAScore ?? 0} -{' '}
+                    {t('Final Skoru:', 'Final Score:')} {summary.teamAName} {summary.teamAScore ?? 0} -{' '}
                     {summary.teamBScore ?? 0} {summary.teamBName}
                   </Badge>
                   {summary.mvpName && (
@@ -2210,7 +2327,8 @@ export default function TacticalMatchTab({
                                   <OvrFormDelta player={r} />
                                 </div>
                                 <div className="friend-row-meta tabular-nums">
-                                  Kart İddiası: {r.selfBaseOvr} OVR (Beklenen: {expected10}/10)
+                                  {t('Kart İddiası:', 'Self OVR:')} {r.selfBaseOvr} OVR (
+                                  {t('Beklenen:', 'Expected:')} {expected10}/10)
                                 </div>
                               </div>
                             </div>
@@ -2222,7 +2340,7 @@ export default function TacticalMatchTab({
                                   min={1}
                                   max={10}
                                   step={0.1}
-                                  aria-label={`${r.fullName} sayısal maç puanı`}
+                                  aria-label={`${r.fullName} numeric rating`}
                                   className="rating-num-input tabular-nums"
                                   value={val}
                                   onChange={(e) => {
@@ -2243,7 +2361,7 @@ export default function TacticalMatchTab({
                                   isMvp ? 'btn-primary' : 'btn-outline'
                                 }`}
                                 onClick={() => setMvpVoteId(isMvp ? null : r.playerId)}
-                                title="Maçın MVP'si olarak seç"
+                                title={t("Maçın MVP'si olarak seç", 'Vote as Match MVP')}
                               >
                                 <StarIcon size={13} filled={isMvp} />
                                 <span>MVP</span>
@@ -2257,7 +2375,7 @@ export default function TacticalMatchTab({
                             max={10}
                             step={0.1}
                             value={val}
-                            aria-label={`${r.fullName} maç puanı`}
+                            aria-label={`${r.fullName} match rating`}
                             className="metric-range"
                             onChange={(e) =>
                               setRatingDraft((prev) => ({
@@ -2271,7 +2389,7 @@ export default function TacticalMatchTab({
                             type="text"
                             maxLength={200}
                             className="input input-sm"
-                            placeholder="Kısa performans notu (opsiyonel)..."
+                            placeholder={t('Kısa performans notu (opsiyonel)...', 'Short performance note (optional)...')}
                             value={commentDraft[r.playerId] || ''}
                             onChange={(e) =>
                               setCommentDraft((prev) => ({
@@ -2287,12 +2405,17 @@ export default function TacticalMatchTab({
 
                   <div className="calibration-helper-bar">
                     <span className="section-subtitle">
-                      Ör. kendisine 95 OVR veren bir oyuncunun bu iddiayı tutturması için maçlarda ~9.5 ortalama alması gerekir; altındaki veya üstündeki ortalamalar form durumuna göre OVR (-2..+2) ve Güvenilirlik (-8..+3) puanını kalibre eder.
+                      {t(
+                        'Ör. kendisine 95 OVR veren bir oyuncunun bu iddiayı tutturması için maçlarda ~9.5 ortalama alması gerekir; altındaki veya üstündeki ortalamalar form durumuna göre OVR (-2..+2) ve Güvenilirlik (-8..+3) puanını kalibre eder.',
+                        'Example: a player claiming 95 OVR needs ~9.5/10 average performance to match it; variance gently calibrates OVR (-2..+2) and Reliability (-8..+3).'
+                      )}
                     </span>
                     <button type="submit" className="btn btn-primary" disabled={savingRatings}>
                       <CheckCircleIcon size={16} />
                       <span>
-                        {savingRatings ? 'Puanlar Kaydediliyor...' : 'Maç Puanlarını Kaydet'}
+                        {savingRatings
+                          ? t('Puanlar Kaydediliyor...', 'Saving Ratings...')
+                          : t('Maç Puanlarını Kaydet', 'Submit Match Ratings')}
                       </span>
                     </button>
                   </div>
@@ -2300,8 +2423,14 @@ export default function TacticalMatchTab({
               ) : (
                 <div className="rating-readonly-note">
                   {currentUser
-                    ? 'Yalnızca bu maçta kadroda aktif oynayan (Katıldı / Geç Geldi) oyuncular diğer oyuncuları puanlayabilir.'
-                    : 'Maç sonu puanlaması yapmak için maça katılan hesabınızla giriş yapın.'}
+                    ? t(
+                        'Yalnızca bu maçta kadroda aktif oynayan (Katıldı / Geç Geldi) oyuncular diğer oyuncuları puanlayabilir.',
+                        'Only active participants (Present / Late) from this match can submit peer ratings.'
+                      )
+                    : t(
+                        'Maç sonu puanlaması yapmak için maça katılan hesabınızla giriş yapın.',
+                        'Sign in with a participating player account to submit post-match ratings.'
+                      )}
                 </div>
               )}
 
@@ -2311,13 +2440,13 @@ export default function TacticalMatchTab({
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Oyuncu</th>
-                        <th>Katılım</th>
-                        <th className="text-right">Gol / Asist</th>
-                        <th className="text-right">Kart İddiası</th>
-                        <th className="text-right">Maç Puanı Ort.</th>
-                        <th className="text-right">Kalibre OVR</th>
-                        <th className="text-right">Güvenilirlik</th>
+                        <th>{t('Oyuncu', 'Player')}</th>
+                        <th>{t('Katılım', 'Attendance')}</th>
+                        <th className="text-right">{t('Gol / Asist', 'Goals / Assists')}</th>
+                        <th className="text-right">{t('Kart İddiası', 'Self OVR')}</th>
+                        <th className="text-right">{t('Maç Puanı Ort.', 'Match Avg')}</th>
+                        <th className="text-right">{t('Kalibre OVR', 'Calibrated OVR')}</th>
+                        <th className="text-right">{t('Güvenilirlik', 'Reliability')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2342,12 +2471,12 @@ export default function TacticalMatchTab({
                               }
                             >
                               {r.attendanceStatus === 'Present'
-                                ? 'Katıldı'
+                                ? t('Katıldı', 'Present')
                                 : r.attendanceStatus === 'Late'
-                                ? 'Geç Geldi'
+                                ? t('Geç Geldi', 'Late')
                                 : r.attendanceStatus === 'No-Show'
-                                ? 'Gelmedi'
-                                : 'Bekleniyor'}
+                                ? t('Gelmedi', 'No-Show')
+                                : t('Bekleniyor', 'Pending')}
                             </Badge>
                           </td>
                           <td className="text-right tabular-nums">
@@ -2359,10 +2488,11 @@ export default function TacticalMatchTab({
                           <td className="text-right tabular-nums">
                             {r.matchRatingCount > 0 ? (
                               <strong>
-                                {Number(r.matchAvgRating10).toFixed(1)} / 10 ({r.matchRatingCount} oy)
+                                {Number(r.matchAvgRating10).toFixed(1)} / 10 ({r.matchRatingCount}{' '}
+                                {t('oy', 'votes')})
                               </strong>
                             ) : (
-                              'Henüz oylanmadı'
+                              t('Henüz oylanmadı', 'Not rated yet')
                             )}
                           </td>
                           <td className="text-right tabular-nums">
@@ -2372,7 +2502,7 @@ export default function TacticalMatchTab({
                             </span>
                           </td>
                           <td className="text-right tabular-nums">
-                            <strong>%{r.reliabilityScore}</strong>
+                            <strong>{isEn ? `${r.reliabilityScore}%` : `%${r.reliabilityScore}`}</strong>
                           </td>
                         </tr>
                       ))}
@@ -2385,38 +2515,47 @@ export default function TacticalMatchTab({
 
           {/* Roster & Split-Fee Summary Table */}
           <SectionCard
-            title="Maç Kadrosu & Kişi Başı Saha Payı"
+            title={t('Maç Kadrosu & Kişi Başı Saha Payı', 'Match Roster & Split Pitch Fee')}
             subtitle={
               isOrganizer
-                ? 'Saha ücreti kadrodaki oyunculara otomatik bölüştürülür; ödeme durumlarını buradan işaretleyebilirsiniz.'
-                : 'Kadrodaki oyuncular ve güncel saha ücreti paylaşımı.'
+                ? t(
+                    'Saha ücreti kadrodaki oyunculara otomatik bölüştürülür; ödeme durumlarını buradan işaretleyebilirsiniz.',
+                    'The pitch fee is automatically split across the roster; track each player’s payment status here.'
+                  )
+                : t(
+                    'Kadrodaki oyuncular ve güncel saha ücreti paylaşımı.',
+                    'Active squad roster and current per-player fee split.'
+                  )
             }
             icon={<WalletIcon size={18} />}
             actions={
               <Badge variant="neutral" className="tabular-nums">
-                Toplam: {Number(summary.totalPrice).toFixed(0)} ₺ • {roster.length}/
-                {summary.maxPlayers} Oyuncu
+                {t('Toplam:', 'Total:')} {Number(summary.totalPrice).toFixed(0)} ₺ • {roster.length}/
+                {summary.maxPlayers} {t('Oyuncu', 'Players')}
               </Badge>
             }
           >
             {roster.length === 0 ? (
               <EmptyState
                 icon={<UsersIcon size={22} />}
-                title="Henüz sahaya yerleştirilmiş oyuncu yok"
-                description="Yukarıdaki yatay futbol sahası üzerindeki boş (+) kartlara tıklayarak kadronuzu kurabilirsiniz."
+                title={t('Henüz sahaya yerleştirilmiş oyuncu yok', 'No players placed on the pitch yet')}
+                description={t(
+                  'Yukarıdaki yatay futbol sahası üzerindeki boş (+) kartlara tıklayarak kadronuzu kurabilirsiniz.',
+                  'Click any empty (+) card on the tactical pitch above to draft players.'
+                )}
               />
             ) : (
               <div className="data-table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Takım</th>
-                      <th>Oyuncu</th>
-                      <th>Mevki / OVR</th>
-                      <th className="text-right">Pay Tutarı</th>
-                      <th>Ödeme Durumu</th>
+                      <th>{t('Takım', 'Team')}</th>
+                      <th>{t('Oyuncu', 'Player')}</th>
+                      <th>{t('Mevki / OVR', 'Pos / OVR')}</th>
+                      <th className="text-right">{t('Pay Tutarı', 'Fee Share')}</th>
+                      <th>{t('Ödeme Durumu', 'Payment Status')}</th>
                       {canManageAnySide && summary.matchStatus !== 'Completed' && (
-                        <th className="text-right">Kaptan &amp; İşlem</th>
+                        <th className="text-right">{t('Kaptan & İşlem', 'Actions')}</th>
                       )}
                     </tr>
                   </thead>
@@ -2433,11 +2572,11 @@ export default function TacticalMatchTab({
                           {r.username && <span className="username-handle">@{r.username}</span>}{' '}
                           {r.isCaptain && (
                             <Badge variant="warning" icon={<StarIcon size={11} />}>
-                              Kaptan
+                              {t('Kaptan', 'Captain')}
                             </Badge>
                           )}{' '}
                           {r.playerId === summary.organizerId && (
-                            <Badge variant="neutral">Organizatör</Badge>
+                            <Badge variant="neutral">{t('Organizatör', 'Organizer')}</Badge>
                           )}
                         </td>
                         <td className="tabular-nums">
@@ -2454,23 +2593,23 @@ export default function TacticalMatchTab({
                         <td>
                           {isOrganizer ? (
                             <select
-                              aria-label={`${r.fullName} ödeme durumu`}
+                              aria-label={`${r.fullName} payment status`}
                               className="select select-sm"
                               value={r.paymentStatus}
                               onChange={(e) => handlePaymentChange(r.rosterId, e.target.value)}
                             >
-                              <option value="Unpaid">Ödenmedi</option>
-                              <option value="Paid_Cash">Nakit Ödendi</option>
-                              <option value="Paid_Transfer">Havale / EFT</option>
-                              <option value="Exempt">Muaf (Kaleci)</option>
+                              <option value="Unpaid">{t('Ödenmedi', 'Unpaid')}</option>
+                              <option value="Paid_Cash">{t('Nakit Ödendi', 'Paid (Cash)')}</option>
+                              <option value="Paid_Transfer">{t('Havale / EFT', 'Bank Transfer')}</option>
+                              <option value="Exempt">{t('Muaf (Kaleci)', 'Exempt (GK)')}</option>
                             </select>
                           ) : (
                             <Badge variant={r.paymentStatus === 'Unpaid' ? 'neutral' : 'brand'}>
                               {r.paymentStatus === 'Unpaid'
-                                ? 'Ödenmedi'
+                                ? t('Ödenmedi', 'Unpaid')
                                 : r.paymentStatus === 'Exempt'
-                                ? 'Muaf'
-                                : 'Ödendi'}
+                                ? t('Muaf', 'Exempt')
+                                : t('Ödendi', 'Paid')}
                             </Badge>
                           )}
                         </td>
@@ -2485,7 +2624,7 @@ export default function TacticalMatchTab({
                                     disabled={savingSlot}
                                     onClick={() => handleRemoveFromSlot(r.rosterId, true)}
                                   >
-                                    <span>Havuza Aktar</span>
+                                    <span>{t('Havuza Aktar', 'Move to Pool')}</span>
                                   </button>
                                   <button
                                     type="button"
@@ -2494,7 +2633,7 @@ export default function TacticalMatchTab({
                                     onClick={() => handleRemoveFromSlot(r.rosterId, false)}
                                   >
                                     <TrashIcon size={13} />
-                                    <span>Çıkar</span>
+                                    <span>{t('Çıkar', 'Remove')}</span>
                                   </button>
                                 </>
                               )}
@@ -2511,38 +2650,45 @@ export default function TacticalMatchTab({
 
           {/* Saha & Rezervasyon Bilgileri — positioned at the VERY BOTTOM */}
           <SectionCard
-            title="Saha & Rezervasyon Bilgileri"
-            subtitle="Maçın oynanacağı halı saha tesisi, saat dilimi ve takım sorumluları."
+            title={t('Saha & Rezervasyon Bilgileri', 'Venue & Reservation Info')}
+            subtitle={t(
+              'Maçın oynanacağı halı saha tesisi, saat dilimi ve takım sorumluları.',
+              'Host turf facility, booked time slot, organizer, and team captains.'
+            )}
             icon={<MapPinIcon size={18} />}
           >
             <div className="match-venue-info-grid">
               <div className="match-venue-item">
-                <span className="field-label">Tesis</span>
+                <span className="field-label">{t('Tesis', 'Facility')}</span>
                 <strong>{summary.facilityName}</strong>
               </div>
               <div className="match-venue-item">
-                <span className="field-label">Saha &amp; Format</span>
+                <span className="field-label">{t('Saha & Format', 'Pitch & Format')}</span>
                 <strong>
                   {summary.pitchName} • {effectiveTeamSize}v{effectiveTeamSize}
                 </strong>
               </div>
               <div className="match-venue-item">
-                <span className="field-label">Tarih &amp; Saat</span>
+                <span className="field-label">{t('Tarih & Saat', 'Date & Time')}</span>
                 <strong className="tabular-nums">
                   {summary.reservationDate} • {summary.startTime}–{summary.endTime}
                 </strong>
               </div>
               <div className="match-venue-item">
-                <span className="field-label">Sahayı Alan (Organizatör)</span>
+                <span className="field-label">{t('Sahayı Alan (Organizatör)', 'Organizer')}</span>
                 <strong>{summary.organizerName}</strong>
               </div>
               <div className="match-venue-item">
-                <span className="field-label">{toTrUpper(summary.teamAName)} Kaptanı</span>
-                <strong>{captainA ? captainA.fullName : 'Atanmadı'}</strong>
+                <span className="field-label">
+                  {toTrUpper(summary.teamAName)} {t('Kaptanı', 'Captain')}
+                </span>
+                <strong>{captainA ? captainA.fullName : t('Atanmadı', 'Unassigned')}</strong>
               </div>
               <div className="match-venue-item">
-                <span className="field-label">{toTrUpper(summary.teamBName)} Kaptanı</span>
-                <strong>{captainB ? captainB.fullName : 'Atanmadı'}</strong>
+                <span className="field-label">
+                  {toTrUpper(summary.teamBName)} {t('Kaptanı', 'Captain')}
+                </span>
+                <strong>{captainB ? captainB.fullName : t('Atanmadı', 'Unassigned')}</strong>
               </div>
             </div>
           </SectionCard>
@@ -2555,21 +2701,24 @@ export default function TacticalMatchTab({
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Maçı bitir ve skoru kaydet"
+          aria-label={t('Maçı bitir ve skoru kaydet', 'Complete match and save score')}
           onClick={() => setCompleteModalOpen(false)}
         >
           <div className="booking-modal complete-match-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
-                <h3 className="section-title">Maçı Bitir &amp; Skoru Kaydet</h3>
+                <h3 className="section-title">{t('Maçı Bitir & Skoru Kaydet', 'Complete Match & Save Score')}</h3>
                 <span className="section-subtitle">
-                  Skoru ve katılım durumunu kaydedin; ardından tüm oyuncular birbirine 1.0–10.0 arası maç puanı verebilir.
+                  {t(
+                    'Skoru ve katılım durumunu kaydedin; ardından tüm oyuncular birbirine 1.0–10.0 arası maç puanı verebilir.',
+                    'Record final score, attendance, goals, and assists — then unlock 1.0–10.0 peer ratings.'
+                  )}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setCompleteModalOpen(false)}
               >
                 <XIcon size={18} />
@@ -2580,7 +2729,7 @@ export default function TacticalMatchTab({
               <div className="form-grid">
                 <div className="field-group col-6">
                   <label htmlFor="comp-score-a" className="field-label">
-                    {toTrUpper(summary.teamAName)} Skoru
+                    {toTrUpper(summary.teamAName)} {t('Skoru', 'Score')}
                   </label>
                   <input
                     id="comp-score-a"
@@ -2595,7 +2744,7 @@ export default function TacticalMatchTab({
                 </div>
                 <div className="field-group col-6">
                   <label htmlFor="comp-score-b" className="field-label">
-                    {toTrUpper(summary.teamBName)} Skoru
+                    {toTrUpper(summary.teamBName)} {t('Skoru', 'Score')}
                   </label>
                   <input
                     id="comp-score-b"
@@ -2615,10 +2764,10 @@ export default function TacticalMatchTab({
                   <table className="data-table">
                     <thead>
                       <tr>
-                        <th>Oyuncu</th>
-                        <th>Katılım</th>
-                        <th className="text-right">Gol</th>
-                        <th className="text-right">Asist</th>
+                        <th>{t('Oyuncu', 'Player')}</th>
+                        <th>{t('Katılım', 'Attendance')}</th>
+                        <th className="text-right">{t('Gol', 'Goals')}</th>
+                        <th className="text-right">{t('Asist', 'Assists')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2644,9 +2793,9 @@ export default function TacticalMatchTab({
                                   }))
                                 }
                               >
-                                <option value="Present">Katıldı</option>
-                                <option value="Late">Geç Geldi</option>
-                                <option value="No-Show">Gelmedi</option>
+                                <option value="Present">{t('Katıldı', 'Present')}</option>
+                                <option value="Late">{t('Geç Geldi', 'Late')}</option>
+                                <option value="No-Show">{t('Gelmedi', 'No-Show')}</option>
                               </select>
                             </td>
                             <td className="text-right">
@@ -2691,36 +2840,43 @@ export default function TacticalMatchTab({
 
               <button type="submit" className="btn btn-primary btn-full" disabled={completingMatch}>
                 <CheckCircleIcon size={16} />
-                <span>{completingMatch ? 'Kaydediliyor...' : 'Maçı Tamamla ve Puanlamayı Aç'}</span>
+                <span>
+                  {completingMatch
+                    ? t('Kaydediliyor...', 'Saving...')
+                    : t('Maçı Tamamla ve Puanlamayı Aç', 'Complete Match & Open Ratings')}
+                </span>
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Friend / Player Slot Picker Modal (Organizer only) */}
+      {/* Friend / Player Slot Picker Modal (Organizer / Captain) */}
       {slotModal && (
         <div
           className="booking-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Slota oyuncu seç"
+          aria-label={t('Slota oyuncu seç', 'Assign player to slot')}
           onClick={() => setSlotModal(null)}
         >
           <div className="booking-modal friend-picker-modal" onClick={(e) => e.stopPropagation()}>
             <div className="booking-modal-head">
               <div>
                 <h3 className="section-title">
-                  {toTrUpper(slotModal.teamName)} • {slotModal.badge} Pozisyonu
+                  {toTrUpper(slotModal.teamName)} • {slotModal.badge} {t('Pozisyonu', 'Position')}
                 </h3>
                 <span className="section-subtitle">
-                  Bu pozisyona kendinizi veya ekli arkadaşlarınızdan birini yerleştirin.
+                  {t(
+                    'Bu pozisyona kendinizi veya ekli arkadaşlarınızdan birini yerleştirin.',
+                    'Assign yourself, a pool player, or one of your friends to this slot.'
+                  )}
                 </span>
               </div>
               <button
                 type="button"
                 className="banner-close"
-                aria-label="Kapat"
+                aria-label={t('Kapat', 'Close')}
                 onClick={() => setSlotModal(null)}
               >
                 <XIcon size={18} />
@@ -2730,7 +2886,7 @@ export default function TacticalMatchTab({
             {slotModal.occupant && (
               <div className="slot-occupant-bar">
                 <div>
-                  <span className="field-label">Mevcut Oyuncu</span>
+                  <span className="field-label">{t('Mevcut Oyuncu', 'Current Player')}</span>
                   <div style={{ fontWeight: 600 }}>
                     {slotModal.occupant.fullName} ({slotModal.occupant.overallRating} OVR)
                   </div>
@@ -2751,7 +2907,9 @@ export default function TacticalMatchTab({
                     >
                       <StarIcon size={13} filled={Boolean(slotModal.occupant.isCaptain)} />
                       <span>
-                        {slotModal.occupant.isCaptain ? 'Kaptanlığı Al' : 'Kaptan Yap'}
+                        {slotModal.occupant.isCaptain
+                          ? t('Kaptanlığı Al', 'Remove Captain')
+                          : t('Kaptan Yap', 'Make Captain')}
                       </span>
                     </button>
                   )}
@@ -2761,7 +2919,7 @@ export default function TacticalMatchTab({
                     disabled={savingSlot}
                     onClick={() => handleRemoveFromSlot(slotModal.occupant.rosterId, true)}
                   >
-                    <span>Havuza Aktar</span>
+                    <span>{t('Havuza Aktar', 'Move to Pool')}</span>
                   </button>
                   <button
                     type="button"
@@ -2770,7 +2928,7 @@ export default function TacticalMatchTab({
                     onClick={() => handleRemoveFromSlot(slotModal.occupant.rosterId, false)}
                   >
                     <TrashIcon size={14} />
-                    <span>Slottan Çıkar</span>
+                    <span>{t('Slottan Çıkar', 'Remove')}</span>
                   </button>
                 </div>
               </div>
@@ -2801,7 +2959,7 @@ export default function TacticalMatchTab({
                         <div className="friend-row-meta">
                           {cand.sourceTag} • {cand.district}
                           {existingEntry
-                            ? ` • Şu an ${existingEntry.teamSide} (${existingEntry.tacticalPosition})`
+                            ? ` • ${t('Şu an', 'Currently')} ${existingEntry.teamSide} (${existingEntry.tacticalPosition})`
                             : ''}
                         </div>
                       </div>
@@ -2814,10 +2972,10 @@ export default function TacticalMatchTab({
                       onClick={() => handleAssignSlot(cand.userId)}
                     >
                       {isSameSlot
-                        ? 'Seçili'
+                        ? t('Seçili', 'Selected')
                         : existingEntry
-                        ? 'Yer Değiştir'
-                        : 'Slota Ekle'}
+                        ? t('Yer Değiştir', 'Swap')
+                        : t('Slota Ekle', 'Assign')}
                     </button>
                   </div>
                 );
@@ -2827,9 +2985,12 @@ export default function TacticalMatchTab({
             {onOpenMercenaryForSlot && !slotModal.occupant && !summary.isPast && (
               <div className="picker-mercenary-cta">
                 <div>
-                  <strong>Arkadaşların uygun değil mi?</strong>
+                  <strong>{t('Arkadaşların uygun değil mi?', 'Friends unavailable?')}</strong>
                   <span className="section-subtitle">
-                    Bu mevki için Oyuncu Bul üzerinden açık ilan yayınlayabilirsiniz.
+                    {t(
+                      'Bu mevki için Oyuncu Bul üzerinden açık ilan yayınlayabilirsiniz.',
+                      'Post an open player listing for this position under Find Player.'
+                    )}
                   </span>
                 </div>
                 <button
@@ -2847,14 +3008,21 @@ export default function TacticalMatchTab({
                   }}
                 >
                   <UserPlusIcon size={14} />
-                  <span>Dışarıdan Eksik Oyuncu İlanı Aç ({slotModal.badge})</span>
+                  <span>
+                    {t('Dışarıdan Eksik Oyuncu İlanı Aç', 'Post Open Player Listing')} ({slotModal.badge})
+                  </span>
                 </button>
               </div>
             )}
 
             {friends.length === 0 && (
               <div className="picker-empty-friends-tip">
-                <span>Daha fazla arkadaş eklemek için Arkadaşlarım sekmesini kullanabilirsiniz.</span>
+                <span>
+                  {t(
+                    'Daha fazla arkadaş eklemek için Arkadaşlarım sekmesini kullanabilirsiniz.',
+                    'Add more teammates anytime from the Friends tab.'
+                  )}
+                </span>
                 {onGoFriends && (
                   <button
                     type="button"
@@ -2865,7 +3033,7 @@ export default function TacticalMatchTab({
                     }}
                   >
                     <UserPlusIcon size={14} />
-                    <span>Arkadaşlarım</span>
+                    <span>{t('Arkadaşlarım', 'Friends')}</span>
                   </button>
                 )}
               </div>

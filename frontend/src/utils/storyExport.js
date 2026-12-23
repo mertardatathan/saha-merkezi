@@ -472,7 +472,8 @@ function safeSlug(val, fallback = 'oyuncu') {
   return s || fallback;
 }
 
-export async function exportPlayerCardStoryPng(player) {
+export async function exportPlayerCardStoryPng(player, lang = 'tr') {
+  const isEn = lang === 'en';
   if (document.fonts?.ready) {
     await document.fonts.ready;
   }
@@ -488,12 +489,12 @@ export async function exportPlayerCardStoryPng(player) {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D desteği bulunamadı.');
+  if (!ctx) throw new Error(isEn ? 'Canvas 2D is not supported.' : 'Canvas 2D desteği bulunamadı.');
 
   drawStoryBackdrop(ctx, W, H, bgImg);
 
   // Header Badge
-  const badgeText = 'SAHA MERKEZİ  •  OYUNCU KARTI';
+  const badgeText = isEn ? 'SAHA MERKEZI  •  PLAYER CARD' : 'SAHA MERKEZİ  •  OYUNCU KARTI';
   ctx.font = '700 28px "Barlow Condensed", "Outfit", sans-serif';
   const bw = ctx.measureText(badgeText).width + 64;
   roundRectPath(ctx, (W - bw) / 2, 130, bw, 58, 999);
@@ -523,9 +524,9 @@ export async function exportPlayerCardStoryPng(player) {
 
   // Bottom Stats Pills
   const pills = [
-    { label: 'GÜVENİLİRLİK', value: `%${player?.reliabilityScore ?? 100}` },
-    { label: 'MAÇ', value: String(player?.matchesPlayed ?? 0) },
-    { label: 'GOL / ASİST', value: `${player?.totalGoals ?? 0} / ${player?.totalAssists ?? 0}` },
+    { label: isEn ? 'RELIABILITY' : 'GÜVENİLİRLİK', value: isEn ? `${player?.reliabilityScore ?? 100}%` : `%${player?.reliabilityScore ?? 100}` },
+    { label: isEn ? 'MATCHES' : 'MAÇ', value: String(player?.matchesPlayed ?? 0) },
+    { label: isEn ? 'GOALS / ASSISTS' : 'GOL / ASİST', value: `${player?.totalGoals ?? 0} / ${player?.totalAssists ?? 0}` },
   ];
   const pillW = 276;
   const pillGap = 24;
@@ -556,7 +557,7 @@ export async function exportPlayerCardStoryPng(player) {
   ctx.fillStyle = '#e6edf3';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText("Saha Merkezi'nde sen de yerini al", W / 2, 1745);
+  ctx.fillText(isEn ? 'Claim your spot on Saha Merkezi' : "Saha Merkezi'nde sen de yerini al", W / 2, 1745);
 
   ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#56b37f';
@@ -729,7 +730,10 @@ export async function exportMatchSquadStoryPng({
   effectiveTeamSize = 7,
   universalGrid = [],
   getEffectiveSlotY,
+  lang = 'tr',
 }) {
+  const isEn = lang === 'en';
+  const locale = isEn ? 'en-US' : 'tr-TR';
   if (document.fonts?.ready) {
     await document.fonts.ready;
   }
@@ -746,19 +750,19 @@ export async function exportMatchSquadStoryPng({
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D desteği bulunamadı.');
+  if (!ctx) throw new Error(isEn ? 'Canvas 2D is not supported.' : 'Canvas 2D desteği bulunamadı.');
 
   drawStoryBackdrop(ctx, W, H, bgImg);
 
   // Scoreboard Header
-  const teamAName = String(summary?.teamAName || 'EV SAHİBİ').toLocaleUpperCase('tr-TR');
-  const teamBName = String(summary?.teamBName || 'DEPLASMAN').toLocaleUpperCase('tr-TR');
+  const teamAName = String(summary?.teamAName || (isEn ? 'HOME' : 'EV SAHİBİ')).toLocaleUpperCase(locale);
+  const teamBName = String(summary?.teamBName || (isEn ? 'AWAY' : 'DEPLASMAN')).toLocaleUpperCase(locale);
   const isCompleted = summary?.matchStatus === 'Completed';
 
   ctx.textAlign = 'left';
   ctx.font = '700 20px "Barlow Condensed", "Outfit", sans-serif';
   ctx.fillStyle = '#56b37f';
-  ctx.fillText(`EV SAHİBİ  •  ${teamA.formation}`, 66, 108);
+  ctx.fillText(`${isEn ? 'HOME' : 'EV SAHİBİ'}  •  ${teamA.formation}`, 66, 108);
   ctx.font = '800 44px "Outfit", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(teamAName, 66, 158, 370);
@@ -769,7 +773,7 @@ export async function exportMatchSquadStoryPng({
   ctx.textAlign = 'right';
   ctx.font = '700 20px "Barlow Condensed", "Outfit", sans-serif';
   ctx.fillStyle = '#60a5fa';
-  ctx.fillText(`${teamB.formation}  •  DEPLASMAN`, W - 66, 108);
+  ctx.fillText(`${teamB.formation}  •  ${isEn ? 'AWAY' : 'DEPLASMAN'}`, W - 66, 108);
   ctx.font = '800 44px "Outfit", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(teamBName, W - 66, 158, 370);
@@ -800,13 +804,25 @@ export async function exportMatchSquadStoryPng({
   if (isCompleted && summary?.mvpName) {
     ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = '#fcd34d';
-    ctx.fillText(`★ MAÇIN MVP'Sİ: ${summary.mvpName.toLocaleUpperCase('tr-TR')}`, W / 2, 242);
+    ctx.fillText(
+      isEn
+        ? `★ MATCH MVP: ${summary.mvpName.toLocaleUpperCase(locale)}`
+        : `★ MAÇIN MVP'Sİ: ${summary.mvpName.toLocaleUpperCase('tr-TR')}`,
+      W / 2,
+      242
+    );
   } else {
     const modeLabel =
       viewMode === 'A'
-        ? `${teamAName} KADROSU (${effectiveTeamSize}v${effectiveTeamSize})`
+        ? isEn
+          ? `${teamAName} LINEUP (${effectiveTeamSize}v${effectiveTeamSize})`
+          : `${teamAName} KADROSU (${effectiveTeamSize}v${effectiveTeamSize})`
         : viewMode === 'B'
-        ? `${teamBName} KADROSU (${effectiveTeamSize}v${effectiveTeamSize})`
+        ? isEn
+          ? `${teamBName} LINEUP (${effectiveTeamSize}v${effectiveTeamSize})`
+          : `${teamBName} KADROSU (${effectiveTeamSize}v${effectiveTeamSize})`
+        : isEn
+        ? `${effectiveTeamSize}v${effectiveTeamSize} MATCH LINEUPS`
         : `${effectiveTeamSize}v${effectiveTeamSize} MAÇ KADROLARI`;
     ctx.font = '700 22px "Barlow Condensed", "Outfit", sans-serif';
     ctx.fillStyle = '#9198a1';
@@ -883,7 +899,7 @@ export async function exportMatchSquadStoryPng({
           if (emptyImg) {
             ctx.drawImage(emptyImg, dx, dy, cardW, cardH);
           }
-          drawShortNameTag(ctx, cx, dy + cardH - 6, 'BOŞ', true);
+          drawShortNameTag(ctx, cx, dy + cardH - 6, isEn ? 'OPEN' : 'BOŞ', true);
         }
       }
     }
@@ -903,7 +919,7 @@ export async function exportMatchSquadStoryPng({
   ctx.textBaseline = 'middle';
   ctx.font = '700 32px "Outfit", "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#e6edf3';
-  ctx.fillText("Saha Merkezi'nde sen de yerini al", W / 2, 1806);
+  ctx.fillText(isEn ? 'Claim your spot on Saha Merkezi' : "Saha Merkezi'nde sen de yerini al", W / 2, 1806);
 
   ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#56b37f';
