@@ -1,0 +1,46 @@
+# Visual Studio & IDE caches
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.csproj.user
+
+# .NET build artifacts
+bin/
+obj/
+temp_api_bin/
+[Dd]ebug/
+[Rr]elease/
+publish/
+
+# Publish profiles & hosting secrets
+backend/TurfManagement.Api/Properties/PublishProfiles/
+*.pubxml
+*.pubxml.user
+
+# Environment-specific secrets & local configs
+appsettings.Development.json
+appsettings.Production.json
+appsettings.*.local.json
+.env
+.env.*
+
+# Runtime logs & query dumps
+backend/TurfManagement.Api/Logs/
+Logs/
+*.log
+sql_query_log.txt
+
+# Node / Vite frontend
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+npm-debug.log*
+
+# Local scratch & verification scripts
+verify_*.ps1
+Thumbs.db
+.DS_Store
